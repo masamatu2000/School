@@ -7,6 +7,9 @@ namespace {
 	const std::string STAGE_FILE_PATH = "../Assets/Stage/Stage01.csv";
 	float BOX_SIZE = 100.0f;
 	float BOX_HEIGHT = 20.0f;
+	const int PLAYER_SPAWNPOS_NUMBER = 2;
+	const int ENEMY_SPAWNPOS_NUMBER = 3;
+	const int PATROL_POINT_NUMBER = 4;
 }
 Stage::Stage()
 {
@@ -14,6 +17,7 @@ Stage::Stage()
 	CsvReader* cs=new CsvReader(filePath);
 	int maxlines = cs->GetLines();
 	mapData_.clear();
+	PatorolPoint_.clear();
 	std::vector<int> row;
 	for(int y=0;y<maxlines;y++)
 	{
@@ -32,7 +36,7 @@ Stage::Stage()
 	{
 		for (int x = 0;x < mapData_[y].size();x++)
 		{
-			if (mapData_[y][x] == 2)
+			if (mapData_[y][x] == PLAYER_SPAWNPOS_NUMBER)
 			{
 				float mapWidth = mapData_[y].size() * BOX_SIZE;
 				float startX = -mapWidth / 2.0f;
@@ -42,7 +46,7 @@ Stage::Stage()
 				VECTOR3 spawnPos = VECTOR3{ worldX ,0,worldz };
 				new Player(spawnPos);
 			}
-			else if (mapData_[y][x] == 3)
+			else if (mapData_[y][x] == ENEMY_SPAWNPOS_NUMBER)
 			{
 				float mapWidth = mapData_[y].size() * BOX_SIZE;
 				float startX = -mapWidth / 2.0f;
@@ -51,6 +55,14 @@ Stage::Stage()
 				float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * y;
 				VECTOR3 spawnPos = VECTOR3{ worldX ,0,worldz };
 				new Enemy(spawnPos);
+			}
+			else if (mapData_[y][x] == PATROL_POINT_NUMBER)
+			{
+				float mapWidth = mapData_[y].size() * BOX_SIZE;
+				float startX = -mapWidth / 2.0f;
+				float worldX = startX + x * BOX_SIZE;
+				float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * y;
+				PatorolPoint_.push_back(VECTOR3{worldX,0,worldz});
 			}
 		}
 	}
@@ -92,105 +104,86 @@ bool Stage::IsWalkable(int x, int y) const
 
 VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos)
 {
-	std::vector<VECTOR3> Patorolpoint;
-	Patorolpoint.clear();
-	int x = pos.x / BOX_SIZE;
-	int z = pos.z / BOX_SIZE;
+	VECTOR3 FindPos = VZero;
+	std::vector<float>distances;
+	float nearestdis;
+	float mapWidth = mapData_[0].size() * BOX_SIZE;
+	float startX = -mapWidth / 2.0f;
+	int x =  (pos.x - startX) / BOX_SIZE;
+	int z = ((mapData_.size() * BOX_SIZE) - pos.z)/BOX_SIZE;
 	int counter = 1;
 	bool IsDiscovery = false;
 	VECTOR3 ReturnPos = VZero;
 	while (1)
 	{
-		//与えられた座標から8方向に探索を広げていく
-		if (Stage::IsOnMap(x,z-counter)&&mapData_[z - counter][x]==4)
+		////与えられた座標から8方向に探索を広げていく
+		//if (Stage::IsOnMap(x,z-counter)&&mapData_[z - counter][x]==4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x, z - counter);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		//if (Stage::IsOnMap(x, z + counter) && mapData_[z + counter][x] == 4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x, z + counter);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		//if (Stage::IsOnMap(x+counter, z) && mapData_[z][x+counter] == 4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x+counter, z);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		//if (Stage::IsOnMap(x - counter, z) && mapData_[z][x - counter] == 4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x-counter, z);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		//if (Stage::IsOnMap(x - counter, z-counter) && mapData_[z-counter][x - counter] == 4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x-counter, z - counter);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		//if (Stage::IsOnMap(x + counter, z - counter) && mapData_[z - counter][x + counter] == 4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x+counter, z - counter);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		//if (Stage::IsOnMap(x - counter, z + counter) && mapData_[z + counter][x - counter] == 4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x-counter, z + counter);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		//if (Stage::IsOnMap(x + counter, z + counter) && mapData_[z + counter][x + counter] == 4)
+		//{
+		//	VECTOR3 ReturnPos = PositionOptimizer(x+counter, z + counter);
+		//	Patorolpoint.push_back(ReturnPos);
+		//	IsDiscovery = true;
+		//}
+		for (auto Points : PatorolPoint_)
 		{
-			float mapWidth = mapData_[z-counter].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + x * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * (z-counter);
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
-		}
-		if (Stage::IsOnMap(x, z + counter) && mapData_[z + counter][x] == 4)
-		{
-			float mapWidth = mapData_[z + counter].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + x * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * (z + counter);
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
-		}
-		if (Stage::IsOnMap(x+counter, z) && mapData_[z][x+counter] == 4)
-		{
-			float mapWidth = mapData_[z].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + (x+counter) * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * z;
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
-		}
-		if (Stage::IsOnMap(x - counter, z) && mapData_[z][x - counter] == 4)
-		{
-			float mapWidth = mapData_[z].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + (x - counter) * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * z;
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
-		}
-		if (Stage::IsOnMap(x - counter, z-counter) && mapData_[z-counter][x - counter] == 4)
-		{
-			float mapWidth = mapData_[z-counter].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + (x - counter) * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * (z-counter);
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
-		}
-		if (Stage::IsOnMap(x + counter, z - counter) && mapData_[z - counter][x + counter] == 4)
-		{
-			float mapWidth = mapData_[z - counter].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + (x + counter) * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * (z - counter);
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
-		}
-		if (Stage::IsOnMap(x - counter, z + counter) && mapData_[z + counter][x - counter] == 4)
-		{
-			float mapWidth = mapData_[z + counter].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + (x -counter) * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * (z + counter);
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
-		}
-		if (Stage::IsOnMap(x + counter, z + counter) && mapData_[z + counter][x + counter] == 4)
-		{
-			float mapWidth = mapData_[z + counter].size() * BOX_SIZE;
-			float startX = -mapWidth / 2.0f;
-			float worldX = startX + (x + counter) * BOX_SIZE;
-			float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * (z + counter);
-			VECTOR3 ReturnPos = { worldX,0,worldz };
-			Patorolpoint.push_back(ReturnPos);
-			IsDiscovery = true;
+			//各パトロールポイントの距離を比較
+			float distance = powf(Points.x-pos.x,2)+powf(Points.y-pos.y,2)+powf(Points.z-pos.z,2);
+			if (nearestdis > distance)
+			{
+				nearestdis = distance;
+				//パトロールポイントの配列の要素を覚えておく
+			}
 		}
 		if (IsDiscovery)
 		{
 			break;
 		}
+		counter++;
 	}
-	return VECTOR3();
 }
 /// <summary>
-/// 
+/// マップの配列内かをチェックする関数
 /// </summary>
 /// <param name="x">マップ配列の要素のx</param>
 /// <param name="y">マップ配列の要素のz</param>
@@ -200,11 +193,21 @@ bool Stage::IsOnMap(int x, int y)
 	if ((y >= 0 && y < mapData_.size()) && (x >= 0 && x < mapData_[y].size())) return true;
 	return false;
 }
-
-VECTOR3 Stage::PositionOptimizer(VECTOR3& pos, bool& Discovery)
+/// <summary>
+/// マップから座標を計算する関数
+/// </summary>
+/// <param name="x">マップ配列の要素のｘ</param>
+/// <param name="z">マップ配列の要素のｚ</param>
+/// <returns></returns>
+VECTOR3 Stage::PositionOptimizer(int x,int z)
 {
-
-	return VECTOR3();
+	float mapWidth = mapData_[z].size() * BOX_SIZE;
+	float startX = -mapWidth / 2.0f;
+	float worldX = startX + x * BOX_SIZE;
+	float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * (z);
+	VECTOR3 ReturnPos= { worldX,0,worldz };
+	return ReturnPos;
+	
 }
 
 bool Stage::LoadMap(const std::string& filePath)
