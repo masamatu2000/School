@@ -18,6 +18,7 @@ class Player;
 class Enemy :public Character {
 public:
 	Enemy();
+	Enemy(const VECTOR3&pos);
 	~Enemy();
 	void Update()override;
 	void Draw()override;

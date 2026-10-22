@@ -11,7 +11,9 @@ public:
     void Draw() override;
 
     bool IsWalkable(int x, int y) const;//歩けるかどうかを判定する関数
-
+    VECTOR3 GetPatorolPoint(const VECTOR3& pos);
+    bool IsOnMap(int x, int y);//マップ内かどうかを判定する関数
+    VECTOR3 PositionOptimizer(VECTOR3& pos, bool& Discovery);
 private:
     bool LoadMap(const std::string& filePath);//マップデータをファイルから読み込む関数
     void CreateMap();//マップデータを元にステージを生成する関数

@@ -47,6 +47,11 @@ Enemy::Enemy()
 	waitTimer_ = 0;
 }
 
+Enemy::Enemy(const VECTOR3& pos):Enemy()
+{
+	pos_ = pos;
+}
+
 Enemy::~Enemy()
 {
 }

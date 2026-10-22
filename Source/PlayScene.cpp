@@ -5,12 +5,12 @@
 PlayScene::PlayScene()
 {
 	SetCameraPositionAndTarget_UpVecY(
-		VGet(0.0f, 500.0f, -400.0f),
-		VGet(0.0f, 0.0f, 50.0f)
+		VGet(0.0f, 300.0f, -200.0f),
+		VGet(0.0f, 0.0f, 200.0f)
 	);
 	new Stage();
 	//new Player();
-	new Enemy();
+	//new Enemy();
 }
 
 PlayScene::~PlayScene()
