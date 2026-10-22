@@ -1,0 +1,70 @@
+#include "Player.h"
+namespace {
+	const float NORMAL_SPEED = 1.0f;
+	const float DASH_SPEED = 2.0f;
+}
+Player::Player()
+{
+
+}
+
+Player::Player(const VECTOR3& pos)
+{
+	pos_ = pos;
+}
+
+Player::~Player()
+{
+}
+
+void Player::Update()
+{
+	float moveSpeed = NORMAL_SPEED;
+	IsDashed_ = false;
+	if (CheckHitKey(KEY_INPUT_D)) {
+		angleY_ += 1.0f;
+	}
+	if (CheckHitKey(KEY_INPUT_A)) {
+		angleY_ -= 1.0f;
+	}
+
+	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
+
+	VECTOR3 forward = VTransformSR(
+		VGet(0.0f, 0.0f, 1.0f),
+		rotation
+	);
+	dir_ = VGet(0.0f, 0.0f, 0.0f);
+
+	if (CheckHitKey(KEY_INPUT_LSHIFT) || CheckHitKey(KEY_INPUT_RSHIFT)) {
+		IsDashed_ = true;
+		moveSpeed = DASH_SPEED;
+	}
+	if (CheckHitKey(KEY_INPUT_W)) {
+		dir_ = VAdd(dir_, VScale(forward, moveSpeed));
+	}
+	if (CheckHitKey(KEY_INPUT_S)) {
+		dir_ = VAdd(dir_, VScale(forward * -1, moveSpeed));
+	}
+	pos_ = VAdd(pos_, dir_);
+}
+
+void Player::Draw()
+{
+	MATRIX rotation = MGetRotY(angleY_ * DegToRad);//y軸回転
+	MATRIX translation = MGetTranslate(pos_);//平行移動
+	MATRIX world = MMult(rotation, translation);//回転→移動
+	VECTOR3 LocalTop = { 0.0f,30.0f,0.0f };
+	VECTOR3 LocalBottom = { 0.0f,-30.0f,0.0f };
+	VECTOR3 Top = VTransform(LocalTop, world);
+	VECTOR3 Bottom = VTransform(LocalBottom, world);
+	// 回転後の正面方向
+	VECTOR3 forward = VTransformSR(
+		VGet(0.0f, 0.0f, 1.0f),
+		rotation
+	);
+	VECTOR3 forwardEnd = VAdd(pos_, VScale(forward, 40.0f));
+
+	DrawCapsule3D(Bottom, Top, 10.0f, 16, GetColor(255, 255, 0), GetColor(255, 255, 255), TRUE);
+	DrawLine3D(pos_, forwardEnd, GetColor(255, 0, 0));
+}

@@ -157,12 +157,15 @@
     <ClInclude Include="Source\Character.h" />
     <ClInclude Include="Source\csvReader.h" />
     <ClInclude Include="Source\DataHolder.h" />
+    <ClInclude Include="Source\Enemy.h" />
     <ClInclude Include="Source\Fade.h" />
     <ClInclude Include="Source\Lerp.h" />
     <ClInclude Include="Source\Logo.h" />
+    <ClInclude Include="Source\Player.h" />
     <ClInclude Include="Source\Screen.h" />
     <ClInclude Include="Source\PlayScene.h" />
     <ClInclude Include="Source\SceneFactory.h" />
+    <ClInclude Include="Source\Stage.h" />
     <ClInclude Include="Source\StageSelectScene.h" />
     <ClInclude Include="Source\TitleScene.h" />
   </ItemGroup>
@@ -185,10 +188,13 @@
     <ClCompile Include="Source\Character.cpp" />
     <ClCompile Include="Source\csvReader.cpp" />
     <ClCompile Include="Source\DataHolder.cpp" />
+    <ClCompile Include="Source\Enemy.cpp" />
     <ClCompile Include="Source\Fade.cpp" />
     <ClCompile Include="Source\Logo.cpp" />
+    <ClCompile Include="Source\Player.cpp" />
     <ClCompile Include="Source\PlayScene.cpp" />
     <ClCompile Include="Source\SceneFactory.cpp" />
+    <ClCompile Include="Source\Stage.cpp" />
     <ClCompile Include="Source\StageSelectScene.cpp" />
     <ClCompile Include="Source\TitleScene.cpp" />
   </ItemGroup>

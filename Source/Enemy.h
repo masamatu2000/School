@@ -1,0 +1,38 @@
+#pragma once
+#include"Character.h"
+#include<vector>
+enum class EnemyState {
+	None,
+	Patrol,// 巡回
+	Attention,// プレイヤーへの注目
+	Angry,// 走っているプレイヤーへのデバフ(制限時間減少)
+	Return,// 元の位置に戻る
+	Max
+};
+enum class PatrolState
+{
+	Moving,     // 巡回地点へ移動
+	Waiting     // 巡回地点で待機
+};
+class Player;
+class Enemy :public Character {
+public:
+	Enemy();
+	~Enemy();
+	void Update()override;
+	void Draw()override;
+private:
+	void UpdatePatrol();                 // 巡回処理
+	void UpdateAttention();              // プレイヤーへの注目処理
+	void UpdateReturning();              // 復帰処理
+	void UpdateAngry();
+	bool MoveTo(const VECTOR& targetPos); // 目的地へ移動
+private:
+	float targetAngleY_;//目標の回転角度
+	EnemyState state_;
+	PatrolState patrolState_;
+	std::vector<VECTOR> patrolPoints_;// 巡回地点のリスト
+	int currentPointIndex_;// 現在の巡回地点のインデックス
+	float waitTimer_;// 待機時間のタイマ－
+	Player* player_ = nullptr;
+};

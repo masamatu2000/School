@@ -12,12 +12,11 @@ public:
 	Character(int x, int y);
 	virtual ~Character();
 	virtual void Draw() override;
-	virtual void OnCollision(Character* other) {}
-	virtual void PlayStart() {}
 protected:
 	int hModel_;
-	VECTOR3 position;
-	bool IsDashed_;
+	VECTOR3 pos_;
+	float angleY_;
+	VECTOR3 dir_;
 };
 
 

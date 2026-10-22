@@ -1,0 +1,157 @@
+#include "Enemy.h"
+#include"Player.h"
+namespace {
+	const float WAIT_TIMER = 180.0f;
+	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
+	const float MOVESPEED = 1.0f;
+	const float ROTATESPEED = 0.01f;
+}
+/// <summary>
+/// ラープ関数
+/// </summary>
+/// <param name="start"></param>
+/// <param name="end"></param>
+/// <param name="t"></param>
+/// <returns></returns>
+float Lerp(float start, float end, float t) {
+	return start + (end - start) * t;
+}
+/// <summary>
+/// 角度を適正化
+/// </summary>
+/// <param name="currentAngle">今の角度</param>
+/// <param name="targetAngle">目標角度</param>
+/// <returns></returns>
+float AngleAdjust(float currentAngle, float targetAngle) {
+	if (targetAngle - currentAngle > 180.0f) {
+		targetAngle -= 360.0f;
+	}
+	else if (targetAngle - currentAngle < -180.0f) {
+		targetAngle += 360.0f;
+	}
+	return targetAngle;
+}
+Enemy::Enemy()
+{
+
+	state_ = EnemyState::Patrol;
+	patrolState_ = PatrolState::Moving;
+	pos_ = VECTOR3{ 0.0f,0.0f,0.0f };
+	dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
+	angleY_ = 0.0f;
+	if (player_ == nullptr) {
+		player_ = FindGameObject<Player>();
+	}
+	patrolPoints_.push_back(TARGET_POINT);
+	currentPointIndex_ = 0;
+	waitTimer_ = 0;
+}
+
+Enemy::~Enemy()
+{
+}
+
+void Enemy::Update()
+{
+	switch (state_)
+	{
+	case EnemyState::None:
+		break;
+	case EnemyState::Patrol:
+		UpdatePatrol();
+		break;
+	case EnemyState::Attention:
+		UpdateAttention();
+		break;
+	case EnemyState::Angry:
+		UpdateAngry();
+		break;
+	case EnemyState::Return:
+		UpdateReturning();
+		break;
+	case EnemyState::Max:
+		break;
+	default:
+		break;
+	}
+}
+
+void Enemy::Draw()
+{
+	MATRIX transform = MGetTranslate(pos_);
+	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
+	MATRIX world = MMult(rotation, transform);
+	VECTOR3 LocalTop = { 0.0f,30.0f,0.0f };
+	VECTOR3 LocalBottom = { 0.0f,-30.0f,0.0f };
+	VECTOR3 Top = VTransform(LocalTop, world);
+	VECTOR3 Bottom = VTransform(LocalBottom, world);
+	// 回転後の正面方向
+	VECTOR3 forward = VTransformSR(
+		VGet(0.0f, 0.0f, 1.0f),
+		rotation
+	);
+	VECTOR3 forwardEnd = VAdd(pos_, VScale(forward, 40.0f));
+
+	DrawCapsule3D(Bottom, Top, 10.0f, 16, GetColor(255, 0, 0), GetColor(255, 255, 255), TRUE);
+	DrawLine3D(pos_, forwardEnd, GetColor(255, 0, 0));
+}
+
+void Enemy::UpdatePatrol()
+{
+	switch (patrolState_)
+	{
+	case PatrolState::Moving: {
+		VECTOR3 distance = VSub(patrolPoints_[currentPointIndex_], pos_);
+		if (distance.Size() < 1.0f)
+		{
+			patrolState_ = PatrolState::Waiting;
+			break;
+		}
+		dir_ = dir_ + distance.Normalize();
+		float angleRad = atan2f(distance.x, distance.z);
+		targetAngleY_ = angleRad * (180.0f / DX_PI_F);
+		angleY_ += ROTATESPEED;
+		float rate = angleY_ / targetAngleY_;
+		if (rate > 1.0f) {
+			rate = 1.0f;
+		}
+
+		angleY_ = Lerp(angleY_, AngleAdjust(angleY_, targetAngleY_), rate);
+		//壁すりとかは後で
+		pos_ = pos_ + dir_ * MOVESPEED;
+		dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
+		break;
+	}
+	case PatrolState::Waiting:
+		if (waitTimer_ < WAIT_TIMER) {
+			waitTimer_++;
+			if (waitTimer_ >= WAIT_TIMER) {
+				patrolState_ = PatrolState::Moving;
+				if (!patrolPoints_.empty()) {
+					currentPointIndex_ = (currentPointIndex_ + 1) % patrolPoints_.size();
+				}
+				waitTimer_ = 0;
+			}
+		}
+		break;
+	default:
+		break;
+	}
+}
+
+void Enemy::UpdateAttention()
+{
+}
+
+void Enemy::UpdateReturning()
+{
+}
+
+void Enemy::UpdateAngry()
+{
+}
+
+bool Enemy::MoveTo(const VECTOR& targetPos)
+{
+	return false;
+}

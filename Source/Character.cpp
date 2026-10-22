@@ -5,13 +5,14 @@
 Character::Character()
 {
 	hModel_= -1;
-	position = VZero;
-	IsDashed_ = false;
+	pos_ = VZero;
+	angleY_ = 0;
+	dir_ = VZero;
 }
 
 Character::Character(int x, int y) : Character()
 {
-	position = VECTOR3(x, y, 0);
+	pos_ = VECTOR3(x, y, 0);
 }
 
 Character::~Character()
