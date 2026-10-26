@@ -1,7 +1,7 @@
 #pragma once
 #include "../Library/SceneBase.h"
-#include "SoundPlayer.h"
-
+#include"Player.h"
+class Player;
 /// <summary>
 /// ゲームプレイのシーンを制御する
 /// </summary>
@@ -14,5 +14,5 @@ public:
 	void Draw() override;
 	
 private:
-	
+	Player* player_ = nullptr;
 };

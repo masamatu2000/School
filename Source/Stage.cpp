@@ -3,6 +3,7 @@
 #include<string>
 #include"Player.h"
 #include"Enemy.h"
+#include <cmath>
 namespace {
 	const std::string STAGE_FILE_PATH = "../Assets/Stage/Stage01.csv";
 	float BOX_SIZE = 100.0f;
@@ -10,6 +11,7 @@ namespace {
 	const int PLAYER_SPAWNPOS_NUMBER = 2;
 	const int ENEMY_SPAWNPOS_NUMBER = 3;
 	const int PATROL_POINT_NUMBER = 4;
+	const int WALKABLE = 1;
 }
 Stage::Stage()
 {
@@ -38,31 +40,16 @@ Stage::Stage()
 		{
 			if (mapData_[y][x] == PLAYER_SPAWNPOS_NUMBER)
 			{
-				float mapWidth = mapData_[y].size() * BOX_SIZE;
-				float startX = -mapWidth / 2.0f;
-
-				float worldX = startX + x * BOX_SIZE;
-				float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * y;
-				VECTOR3 spawnPos = VECTOR3{ worldX ,0,worldz };
-				new Player(spawnPos);
+				new Player(PositionOptimizer(x, y));
 			}
 			else if (mapData_[y][x] == ENEMY_SPAWNPOS_NUMBER)
 			{
-				float mapWidth = mapData_[y].size() * BOX_SIZE;
-				float startX = -mapWidth / 2.0f;
-
-				float worldX = startX + x * BOX_SIZE;
-				float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * y;
-				VECTOR3 spawnPos = VECTOR3{ worldX ,0,worldz };
-				new Enemy(spawnPos);
+				
+				new Enemy(PositionOptimizer(x, y));
 			}
 			else if (mapData_[y][x] == PATROL_POINT_NUMBER)
 			{
-				float mapWidth = mapData_[y].size() * BOX_SIZE;
-				float startX = -mapWidth / 2.0f;
-				float worldX = startX + x * BOX_SIZE;
-				float worldz = BOX_SIZE * mapData_.size() - BOX_SIZE * y;
-				PatorolPoint_.push_back(VECTOR3{worldX,0,worldz});
+				PatorolPoint_.push_back(PositionOptimizer(x,y));
 			}
 		}
 	}
@@ -84,38 +71,39 @@ void Stage::Draw()
 		{
 			if(mapData_[y][x]==0)
 			{
-				float mapWidth = mapData_[y].size() * BOX_SIZE;
-				float startX = -mapWidth / 2.0f;
-				float worldX = startX + x * BOX_SIZE;
-				float worldz = BOX_SIZE * mapData_.size() -BOX_SIZE*y ;
-				VECTOR3 CubePosA = {worldX,0,worldz};
-				VECTOR3 CubePosB = { worldX + BOX_SIZE,BOX_HEIGHT,worldz + BOX_SIZE };
+				VECTOR3 CubePosA=PositionOptimizer(x, y);
+				VECTOR3 CubePosB = { CubePosA.x + BOX_SIZE,BOX_HEIGHT,CubePosA.z + BOX_SIZE };
 				DrawCube3D(CubePosA,CubePosB,GetColor(255,255,255),GetColor(255,255,255),TRUE);
 			}
 		}
 	}
 	
 }
-
-bool Stage::IsWalkable(int x, int y) const
+/// <summary>
+/// そのポジションは歩けるところか検索する関数
+/// </summary>
+/// <param name="pos"></param>
+/// <returns></returns>
+bool Stage::IsWalkable(int x,int z)
 {
+	
+	if (IsOnMap(x,z)&&mapData_[z][x]==WALKABLE)
+	{
+		return true;
+	}
     return false;
 }
-
+/// <summary>
+/// 巡回するポジションを探索する関数
+/// </summary>
+/// <param name="pos">自分のポジション</param>
+/// <returns></returns>
 VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos)
 {
 	VECTOR3 FindPos = VZero;
 	std::vector<float>distances;
-	float nearestdis;
-	float mapWidth = mapData_[0].size() * BOX_SIZE;
-	float startX = -mapWidth / 2.0f;
-	int x =  (pos.x - startX) / BOX_SIZE;
-	int z = ((mapData_.size() * BOX_SIZE) - pos.z)/BOX_SIZE;
-	int counter = 1;
-	bool IsDiscovery = false;
+	float nearestdis=FLT_MAX;
 	VECTOR3 ReturnPos = VZero;
-	while (1)
-	{
 		////与えられた座標から8方向に探索を広げていく
 		//if (Stage::IsOnMap(x,z-counter)&&mapData_[z - counter][x]==4)
 		//{
@@ -172,15 +160,11 @@ VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos)
 			if (nearestdis > distance)
 			{
 				nearestdis = distance;
-				//パトロールポイントの配列の要素を覚えておく
+				ReturnPos = Points;
 			}
 		}
-		if (IsDiscovery)
-		{
-			break;
-		}
-		counter++;
-	}
+		
+	return ReturnPos;
 }
 /// <summary>
 /// マップの配列内かをチェックする関数
@@ -210,11 +194,43 @@ VECTOR3 Stage::PositionOptimizer(int x,int z)
 	
 }
 
-bool Stage::LoadMap(const std::string& filePath)
+std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos)
 {
-    return false;
+	int x = static_cast<int>(std::floor(
+		mapData_[0].size() / 2.0f + pos.x / BOX_SIZE
+	));
+
+	int z = static_cast<int>(std::ceil(
+		mapData_.size() - pos.z / BOX_SIZE
+	));
+
+	int Goalx = static_cast<int>(std::floor(
+		mapData_[0].size() / 2.0f + Goal.x / BOX_SIZE
+	));
+
+	int Goalz= static_cast<int>(std::ceil(
+		mapData_.size() - Goal.z / BOX_SIZE
+	));
+	int RightValue = -1;//A*探索の評価値
+	int LeftValue = -1;
+	int UpValue = -1;
+	int DownValue = -1;
+	if (IsWalkable(x + 1, z))
+	{
+		RightValue = abs(Goalx-(x+1))+abs(Goalz-z);
+	}
+	if (IsWalkable(x - 1, z))
+	{
+		LeftValue = abs(Goalx - (x - 1)) + abs(Goalz - z);
+	}
+	if (IsWalkable(x, z + 1))
+	{
+		UpValue = abs(Goalx - x ) + abs(Goalz - (z+1));
+	}
+	if (IsWalkable(x, z - 1))
+	{
+		DownValue = abs(Goalx - x) + abs(Goalz - (z-1));
+	}
+
 }
 
-void Stage::CreateMap()
-{
-}

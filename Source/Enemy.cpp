@@ -1,5 +1,6 @@
 #include "Enemy.h"
 #include"Player.h"
+#include"Stage.h"
 namespace {
 	const float WAIT_TIMER = 180.0f;
 	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
@@ -33,7 +34,15 @@ float AngleAdjust(float currentAngle, float targetAngle) {
 }
 Enemy::Enemy()
 {
-
+	stage_ = FindGameObject<Stage>();
+	if (stage_) 
+	{
+		patrolPoints_ = stage_->GetPatorolPoint(pos_);
+	}
+	else
+	{
+		patrolPoints_ = VZero;
+	}
 	state_ = EnemyState::Patrol;
 	patrolState_ = PatrolState::Moving;
 	pos_ = VECTOR3{ 0.0f,0.0f,0.0f };
@@ -42,7 +51,6 @@ Enemy::Enemy()
 	if (player_ == nullptr) {
 		player_ = FindGameObject<Player>();
 	}
-	patrolPoints_.push_back(TARGET_POINT);
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
 }
@@ -106,7 +114,21 @@ void Enemy::UpdatePatrol()
 	switch (patrolState_)
 	{
 	case PatrolState::Moving: {
-		VECTOR3 distance = VSub(patrolPoints_[currentPointIndex_], pos_);
+		if(patrolPoints_.Size()<=0)
+		{ 
+			stage_ = FindGameObject<Stage>();
+			if (stage_)
+			{
+				patrolPoints_ = stage_->GetPatorolPoint(pos_);
+			}
+			else
+			{
+				patrolPoints_ = VZero;
+			}
+		}
+		//巡回ポイントまでの生き方のリクエスト
+
+		VECTOR3 distance = VSub(patrolPoints_, pos_);
 		if (distance.Size() < 1.0f)
 		{
 			patrolState_ = PatrolState::Waiting;
@@ -132,9 +154,6 @@ void Enemy::UpdatePatrol()
 			waitTimer_++;
 			if (waitTimer_ >= WAIT_TIMER) {
 				patrolState_ = PatrolState::Moving;
-				if (!patrolPoints_.empty()) {
-					currentPointIndex_ = (currentPointIndex_ + 1) % patrolPoints_.size();
-				}
 				waitTimer_ = 0;
 			}
 		}

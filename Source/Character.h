@@ -12,6 +12,7 @@ public:
 	Character(int x, int y);
 	virtual ~Character();
 	virtual void Draw() override;
+	VECTOR3 GetPosition() const { return pos_; }
 protected:
 	int hModel_;
 	VECTOR3 pos_;

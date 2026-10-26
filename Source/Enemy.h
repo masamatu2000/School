@@ -15,6 +15,7 @@ enum class PatrolState
 	Waiting     // 巡回地点で待機
 };
 class Player;
+class Stage;
 class Enemy :public Character {
 public:
 	Enemy();
@@ -32,8 +33,9 @@ private:
 	float targetAngleY_;//目標の回転角度
 	EnemyState state_;
 	PatrolState patrolState_;
-	std::vector<VECTOR> patrolPoints_;// 巡回地点のリスト
+	VECTOR3 patrolPoints_;// 巡回地点の座標
 	int currentPointIndex_;// 現在の巡回地点のインデックス
 	float waitTimer_;// 待機時間のタイマ－
 	Player* player_ = nullptr;
+	Stage* stage_ = nullptr;
 };
