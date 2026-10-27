@@ -4,14 +4,15 @@
 #include"Player.h"
 #include"Enemy.h"
 #include <cmath>
+#include<limits>
 namespace {
 	const std::string STAGE_FILE_PATH = "../Assets/Stage/Stage01.csv";
 	float BOX_SIZE = 100.0f;
 	float BOX_HEIGHT = 20.0f;
+	const int WALKABLE = 1;
 	const int PLAYER_SPAWNPOS_NUMBER = 2;
 	const int ENEMY_SPAWNPOS_NUMBER = 3;
 	const int PATROL_POINT_NUMBER = 4;
-	const int WALKABLE = 1;
 }
 Stage::Stage()
 {
@@ -20,6 +21,7 @@ Stage::Stage()
 	int maxlines = cs->GetLines();
 	mapData_.clear();
 	PatorolPoint_.clear();
+	openList_.clear();
 	std::vector<int> row;
 	for(int y=0;y<maxlines;y++)
 	{
@@ -34,22 +36,28 @@ Stage::Stage()
 		}
 		mapData_.push_back(row);
 	}
+	for (int y = 0; y < mapData_.size(); y++)
+	{
+		for (int x = 0; x < mapData_[y].size();x++)
+		{
+			if (mapData_[y][x] == PATROL_POINT_NUMBER)
+			{
+				PatorolPoint_.push_back(PositionOptimizer(x, y));
+			}
+		}
+	}
 	for (int y = 0;y < mapData_.size();y++)
 	{
 		for (int x = 0;x < mapData_[y].size();x++)
 		{
 			if (mapData_[y][x] == PLAYER_SPAWNPOS_NUMBER)
 			{
-				new Player(PositionOptimizer(x, y));
+				new Player(GetCellCenter(x, y));
 			}
 			else if (mapData_[y][x] == ENEMY_SPAWNPOS_NUMBER)
 			{
 				
-				new Enemy(PositionOptimizer(x, y));
-			}
-			else if (mapData_[y][x] == PATROL_POINT_NUMBER)
-			{
-				PatorolPoint_.push_back(PositionOptimizer(x,y));
+				new Enemy(GetCellCenter(x, y));
 			}
 		}
 	}
@@ -57,6 +65,7 @@ Stage::Stage()
 
 Stage::~Stage()
 {
+
 }
 
 void Stage::Update()
@@ -87,11 +96,16 @@ void Stage::Draw()
 bool Stage::IsWalkable(int x,int z)
 {
 	
-	if (IsOnMap(x,z)&&mapData_[z][x]==WALKABLE)
+	if (!IsOnMap(x,z))
 	{
-		return true;
+		return false;
 	}
-    return false;
+	int tile = mapData_[z][x];
+
+	return tile == WALKABLE
+		|| tile == PLAYER_SPAWNPOS_NUMBER
+		|| tile == ENEMY_SPAWNPOS_NUMBER
+		|| tile == PATROL_POINT_NUMBER;
 }
 /// <summary>
 /// 巡回するポジションを探索する関数
@@ -104,6 +118,7 @@ VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos)
 	std::vector<float>distances;
 	float nearestdis=FLT_MAX;
 	VECTOR3 ReturnPos = VZero;
+	
 		////与えられた座標から8方向に探索を広げていく
 		//if (Stage::IsOnMap(x,z-counter)&&mapData_[z - counter][x]==4)
 		//{
@@ -193,9 +208,20 @@ VECTOR3 Stage::PositionOptimizer(int x,int z)
 	return ReturnPos;
 	
 }
-
+/// <summary>
+/// A*探索をして案内する関数
+/// </summary>
+/// <param name="Goal"></param>
+/// <param name="pos"></param>
+/// <returns></returns>
 std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos)
 {
+	openList_.clear();
+	alreadyNode_.clear();
+	if (mapData_.empty() || mapData_[0].empty())
+	{
+		return {};
+	}
 	int x = static_cast<int>(std::floor(
 		mapData_[0].size() / 2.0f + pos.x / BOX_SIZE
 	));
@@ -211,26 +237,129 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos)
 	int Goalz= static_cast<int>(std::ceil(
 		mapData_.size() - Goal.z / BOX_SIZE
 	));
-	int RightValue = -1;//A*探索の評価値
-	int LeftValue = -1;
-	int UpValue = -1;
-	int DownValue = -1;
-	if (IsWalkable(x + 1, z))
-	{
-		RightValue = abs(Goalx-(x+1))+abs(Goalz-z);
-	}
-	if (IsWalkable(x - 1, z))
-	{
-		LeftValue = abs(Goalx - (x - 1)) + abs(Goalz - z);
-	}
-	if (IsWalkable(x, z + 1))
-	{
-		UpValue = abs(Goalx - x ) + abs(Goalz - (z+1));
-	}
-	if (IsWalkable(x, z - 1))
-	{
-		DownValue = abs(Goalx - x) + abs(Goalz - (z-1));
-	}
+	bool startWalkable = IsWalkable(x, z);
+	bool goalWalkable = IsWalkable(Goalx, Goalz);
 
+	if (!startWalkable || !goalWalkable)
+	{
+		return {}; 
+	}
+	SearchNode startNode = { x,z,0,abs(Goalx - x) + abs(Goalz - z),-1,-1 };
+	openList_.push_back(startNode);
+	SearchNode currentNode;
+	bool FoundGoal = false;
+	while (!openList_.empty())
+	{
+		int minimumIndex = 0;
+		int minimum = (std::numeric_limits<int>::max)();
+
+		//選ぶ
+		for (int i=0;i<openList_.size();i++)
+		{
+			int score = openList_[i].g + openList_[i].h;
+			if (minimum > score)
+			{
+				minimum = score;
+				minimumIndex = i;
+			}
+		}
+		//探索済みのノードを消す
+		currentNode = openList_[minimumIndex];
+		alreadyNode_.push_back(currentNode);
+		openList_.erase(openList_.begin() + minimumIndex);
+		//選んだノードがゴールならループを抜ける
+		if (currentNode.x == Goalx && currentNode.z == Goalz)
+		{
+			FoundGoal = true;
+			break;
+		}
+		//選んだノードの上下左右を調べて候補を追加
+		TryAddNode(currentNode.x + 1, currentNode.z, currentNode, Goalx, Goalz);
+		TryAddNode(currentNode.x - 1, currentNode.z, currentNode, Goalx, Goalz);
+		TryAddNode(currentNode.x, currentNode.z + 1, currentNode, Goalx, Goalz);
+		TryAddNode(currentNode.x, currentNode.z - 1, currentNode, Goalx, Goalz);
+	}
+	// 経路の復元より前に追加
+	if (!FoundGoal)
+	{
+		return {};
+	}
+	std::vector<SearchNode>route;
+	SearchNode traceNode = currentNode;
+	while (true)
+	{
+		route.push_back(traceNode);
+		if (traceNode.parentX == -1 && traceNode.parentZ == -1)
+		{
+			break;
+		}
+		bool foundparent = false;
+		for(const auto&node:alreadyNode_)
+		{ 
+			if (traceNode.parentX == node.x && traceNode.parentZ == node.z)
+			{
+				traceNode = node;
+				foundparent = true;
+				break;
+			}
+		}
+		if (!foundparent)
+		{
+			return {};
+		}
+	}
+	std::reverse(route.begin(), route.end());
+	std::vector<VECTOR3>path;
+	for (int i = 0;i < route.size();i++)
+	{
+		path.push_back(GetCellCenter(route[i].x, route[i].z));
+	}
+	return path;
+}
+/// <summary>
+/// openListにNodeを追加することができるかチェックし、OKだったら追加する関数
+/// </summary>
+/// <param name="x"></param>
+/// <param name="z"></param>
+/// <param name="currentNode"></param>
+/// <param name="goalX"></param>
+/// <param name="goalZ"></param>
+void Stage::TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ)
+{
+	if (!IsWalkable(x, z))
+	{
+		return;
+	}
+	for (auto&node:alreadyNode_)
+	{
+		if (x == node.x && z == node.z)
+		{
+			return;
+		}
+	}
+	int nextG = currentNode.g + 1;
+	for (auto& node : openList_)
+	{
+		if (x == node.x && z == node.z)
+		{
+			if (node.g > nextG)
+			{
+				node.g = nextG;
+				node.parentX = currentNode.x;
+				node.parentZ = currentNode.z;
+				return;
+			}
+		}
+	}
+	SearchNode newNode = { x,z,nextG,abs(goalX - x) + abs(goalZ - z),currentNode.x,currentNode.z };
+	openList_.push_back(newNode);
+}
+
+VECTOR3 Stage::GetCellCenter(int x, int z)
+{
+	VECTOR3 center = PositionOptimizer(x, z);
+	center.x += BOX_SIZE * 0.5;
+	center.z += BOX_SIZE * 0.5;
+	return center;
 }
 
