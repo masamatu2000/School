@@ -1,6 +1,18 @@
 #pragma once
 #include"Character.h"
 #include<vector>
+/// <summary>
+/// 探索する時のデータ
+/// </summary>
+struct SearchNode
+{
+    int x=-1;//マップ上の行きたい場所のx
+    int z=-1;//マップ上の行きたい場所のz
+    int g=-1;//ここまで来たコスト
+    int h=-1;//ゴールまでのコスト
+    int parentX=-1;//元々の位置ｘ
+    int parentZ=-1;//元々の位置z
+};
 class Stage :public Character
 {
 public:
@@ -16,7 +28,11 @@ public:
     VECTOR3 PositionOptimizer(int x,int z);//ポジションを最適化する関数
     std::vector<VECTOR3> Navigation(const VECTOR3 & Goal, const VECTOR3 & pos);//行きたい場所までの案内する関数
 private:
+    void TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ);
+    VECTOR3 GetCellCenter(int x, int z);
     std::vector<std::vector<int>> mapData_;
+    std::vector<SearchNode>openList_;
+    std::vector<SearchNode>alreadyNode_;
     std::vector<VECTOR3>PatorolPoint_;
     bool isInitialized_ = false;
 };

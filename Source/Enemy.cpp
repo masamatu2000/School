@@ -23,7 +23,7 @@ float Lerp(float start, float end, float t) {
 /// <param name="currentAngle">今の角度</param>
 /// <param name="targetAngle">目標角度</param>
 /// <returns></returns>
-float AngleAdjust(float currentAngle, float targetAngle) {
+float AngleOptimizer(float currentAngle, float targetAngle) {
 	if (targetAngle - currentAngle > 180.0f) {
 		targetAngle -= 360.0f;
 	}
@@ -32,20 +32,21 @@ float AngleAdjust(float currentAngle, float targetAngle) {
 	}
 	return targetAngle;
 }
-Enemy::Enemy()
+
+
+Enemy::Enemy(const VECTOR3& pos)
 {
+	pos_ = pos;
+	patrolPoints_.clear();
 	stage_ = FindGameObject<Stage>();
-	if (stage_) 
+	if (stage_ != nullptr)
 	{
-		patrolPoints_ = stage_->GetPatorolPoint(pos_);
-	}
-	else
-	{
-		patrolPoints_ = VZero;
+		VECTOR3 goal = stage_->GetPatorolPoint(pos_);
+		auto path = stage_->Navigation(goal, pos_);
+		patrolPoints_ = path;
 	}
 	state_ = EnemyState::Patrol;
 	patrolState_ = PatrolState::Moving;
-	pos_ = VECTOR3{ 0.0f,0.0f,0.0f };
 	dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 	angleY_ = 0.0f;
 	if (player_ == nullptr) {
@@ -53,11 +54,6 @@ Enemy::Enemy()
 	}
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
-}
-
-Enemy::Enemy(const VECTOR3& pos):Enemy()
-{
-	pos_ = pos;
 }
 
 Enemy::~Enemy()
@@ -114,50 +110,52 @@ void Enemy::UpdatePatrol()
 	switch (patrolState_)
 	{
 	case PatrolState::Moving: {
-		if(patrolPoints_.Size()<=0)
-		{ 
-			stage_ = FindGameObject<Stage>();
-			if (stage_)
-			{
-				patrolPoints_ = stage_->GetPatorolPoint(pos_);
-			}
-			else
-			{
-				patrolPoints_ = VZero;
-			}
-		}
-		//巡回ポイントまでの生き方のリクエスト
-
-		VECTOR3 distance = VSub(patrolPoints_, pos_);
-		if (distance.Size() < 1.0f)
+	
+		if (stage_ == nullptr) 
 		{
-			patrolState_ = PatrolState::Waiting;
-			break;
+			stage_ = FindGameObject<Stage>();
+			if (stage_ != nullptr) {
+				patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_), pos_);
+			}
 		}
-		dir_ = dir_ + distance.Normalize();
-		float angleRad = atan2f(distance.x, distance.z);
-		targetAngleY_ = angleRad * (180.0f / DX_PI_F);
-		angleY_ += ROTATESPEED;
-		float rate = angleY_ / targetAngleY_;
-		if (rate > 1.0f) {
-			rate = 1.0f;
+		if (patrolPoints_.size() > 0) {
+			VECTOR3 targetPoint = patrolPoints_[currentPointIndex_];
+			VECTOR3 distance = VSub(targetPoint, pos_);
+			if (distance.Size() < 1.0f)
+			{
+				++currentPointIndex_;
+				if (currentPointIndex_ >= patrolPoints_.size()) {
+					patrolState_ = PatrolState::Waiting;
+					currentPointIndex_ = 0;
+				}
+				break;
+			}
+			dir_ = dir_ + distance.Normalize();
+			float angleRad = atan2f(distance.x, distance.z);
+			targetAngleY_ = angleRad * (180.0f / DX_PI_F);
+			angleY_ += ROTATESPEED;
+			float rate = angleY_ / targetAngleY_;
+			if (rate > 1.0f) {
+				rate = 1.0f;
+			}
+			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), rate);
+			//壁すりとかは後で
+			pos_ = pos_ + dir_ * MOVESPEED;
+			dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 		}
-
-		angleY_ = Lerp(angleY_, AngleAdjust(angleY_, targetAngleY_), rate);
-		//壁すりとかは後で
-		pos_ = pos_ + dir_ * MOVESPEED;
-		dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 		break;
 	}
 	case PatrolState::Waiting:
-		if (waitTimer_ < WAIT_TIMER) {
-			waitTimer_++;
-			if (waitTimer_ >= WAIT_TIMER) {
-				patrolState_ = PatrolState::Moving;
-				waitTimer_ = 0;
-			}
+		++waitTimer_;
+		if (waitTimer_ >= WAIT_TIMER)
+		{
+			// 今来た道を逆順にする
+			std::reverse(patrolPoints_.begin(), patrolPoints_.end());
+
+			currentPointIndex_ = 0;
+			waitTimer_ = 0;
+			patrolState_ = PatrolState::Moving;
 		}
-		break;
 	default:
 		break;
 	}
