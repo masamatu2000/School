@@ -100,6 +100,38 @@ void Stage::Draw()
 				VECTOR3 CubePosB = { CubePosA.x + BOX_SIZE,BOX_HEIGHT,CubePosA.z + BOX_SIZE };
 				DrawCube3D(CubePosA,CubePosB,GetColor(255,255,255),GetColor(255,255,255),TRUE);
 			}
+			switch (mapData_[y][x])
+			{
+			case static_cast<int>(GoalType::TeacherRoom):
+			case static_cast<int>(GoalType::ScienceRoom):
+			case static_cast<int>(GoalType::MusicRoom):
+			case static_cast<int>(GoalType::Gym):
+
+				VECTOR3 center = PositionOptimizer(x, y);
+
+				// 床の表面より少し上にする
+				// center.y が床の中心なら、床上面までの高さも足す
+				center.y += 1.0f;
+
+				const float size = BOX_SIZE * 0.3f;
+
+				VECTOR3 tip = VGet(
+					center.x, center.y, center.z + size
+				);
+				VECTOR3 left = VGet(
+					center.x - size, center.y, center.z - size
+				);
+				VECTOR3 right = VGet(
+					center.x + size, center.y, center.z - size
+				);
+
+				DrawTriangle3D(
+					tip, left, right,
+					GetColor(255, 220, 0),
+					TRUE
+				);
+				break;
+			}
 		}
 	}
 	

@@ -27,7 +27,7 @@ void Player::Update()
 	}
 		if (stage_ != nullptr)
 		{
-			stage_->IsGoal(pos_);
+			IsGoal_=stage_->IsGoal(pos_);
 		}
 		else {
 			stage_ = FindGameObject<Stage>();
