@@ -9,7 +9,7 @@ namespace {
 }
 PlayScene::PlayScene()
 {
-	new Stage();
+	stage_=new Stage();
 	player_ = FindGameObject<Player>();
 	ps_ = PlayState::READY;
 	timer_ = 0;
@@ -49,13 +49,29 @@ void PlayScene::Update()
 			break;
 		}
 		break;
-	case PlayState::PLAY: {
+	case PlayState::PLAY:
+	{
+		if (stage_ != nullptr)
+		{
+			stage_->UpdateGuide(playerPos);
+			
+		}
+		else {
+			stage_ = FindGameObject<Stage>();
+		}
 		timer_++;
-		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER) {
+		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER)
+		{
+			player_->SetActive(false);
+			std::list enemies = FindGameObjects<Enemy>();
+			for (auto& em : enemies) {
+				em->SetActive(false);
+			}
 			ps_ = PlayState::END;
 		}
 		
-		if (Input::IsKeyOnTrig(KEY_INPUT_T)) {
+		if (Input::IsKeyOnTrig(KEY_INPUT_T)) 
+		{
 			SceneManager::ChangeScene("TITLE");
 		}
 	}
