@@ -6,6 +6,7 @@ namespace {
 	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
 	const float MOVESPEED = 1.0f;
 	const float ROTATESPEED = 0.01f;
+	const float TURN_RATE = 0.1f;
 }
 /// <summary>
 /// ラープ関数
@@ -62,6 +63,10 @@ Enemy::~Enemy()
 
 void Enemy::Update()
 {
+	if (!Active_)
+	{
+		return;
+	}
 	switch (state_)
 	{
 	case EnemyState::None:
@@ -110,8 +115,8 @@ void Enemy::UpdatePatrol()
 	switch (patrolState_)
 	{
 	case PatrolState::Moving: {
-	
-		if (stage_ == nullptr) 
+
+		if (stage_ == nullptr)
 		{
 			stage_ = FindGameObject<Stage>();
 			if (stage_ != nullptr) {
@@ -134,12 +139,9 @@ void Enemy::UpdatePatrol()
 			float angleRad = atan2f(distance.x, distance.z);
 			targetAngleY_ = angleRad * (180.0f / DX_PI_F);
 			angleY_ += ROTATESPEED;
-			float rate = angleY_ / targetAngleY_;
-			if (rate > 1.0f) {
-				rate = 1.0f;
-			}
-			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), rate);
-			//壁すりとかは後で
+
+			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+			//壁すりは後で
 			pos_ = pos_ + dir_ * MOVESPEED;
 			dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 		}
@@ -156,6 +158,7 @@ void Enemy::UpdatePatrol()
 			waitTimer_ = 0;
 			patrolState_ = PatrolState::Moving;
 		}
+		break;
 	default:
 		break;
 	}

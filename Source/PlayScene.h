@@ -1,6 +1,11 @@
 #pragma once
 #include "../Library/SceneBase.h"
 #include"Player.h"
+enum class PlayState{
+	READY,
+	PLAY,
+	END
+};
 class Player;
 /// <summary>
 /// ゲームプレイのシーンを制御する
@@ -15,4 +20,6 @@ public:
 	
 private:
 	Player* player_ = nullptr;
+	PlayState ps_;
+	int timer_;
 };

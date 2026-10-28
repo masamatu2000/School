@@ -13,6 +13,7 @@ namespace {
 	const int PLAYER_SPAWNPOS_NUMBER = 2;
 	const int ENEMY_SPAWNPOS_NUMBER = 3;
 	const int PATROL_POINT_NUMBER = 4;
+
 }
 Stage::Stage()
 {
@@ -22,6 +23,7 @@ Stage::Stage()
 	mapData_.clear();
 	PatorolPoint_.clear();
 	openList_.clear();
+	goalPoint_.clear();
 	std::vector<int> row;
 	for(int y=0;y<maxlines;y++)
 	{
@@ -44,7 +46,21 @@ Stage::Stage()
 			{
 				PatorolPoint_.push_back(PositionOptimizer(x, y));
 			}
+			switch (mapData_[y][x])
+			{
+			case static_cast<int>(GoalType::TeacherRoom):
+			case static_cast<int>(GoalType::ScienceRoom):
+			case static_cast<int>(GoalType::MusicRoom):
+			case static_cast<int>(GoalType::Gym):
+			{
+				goalPoint_.push_back(PositionOptimizer(x, y));
+				break;
+			}
+			default:
+				break;
+			}
 		}
+
 	}
 	for (int y = 0;y < mapData_.size();y++)
 	{
@@ -107,6 +123,7 @@ bool Stage::IsWalkable(int x,int z)
 		|| tile == ENEMY_SPAWNPOS_NUMBER
 		|| tile == PATROL_POINT_NUMBER;
 }
+
 /// <summary>
 /// 巡回するポジションを探索する関数
 /// </summary>
@@ -316,6 +333,21 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos)
 	}
 	return path;
 }
+bool Stage::IsGoal(const VECTOR3& pos)
+{
+	int x = 0, z = 0;
+	PosToMap(pos, x, z);
+	int GoalX = 0, GoalZ = 0;
+	for (auto& goal : goalPoint_)
+	{
+		PosToMap(goal, GoalX, GoalZ);
+		if (x == GoalX && z == GoalZ)
+		{
+			return true;
+		}
+	}
+	return false;
+}
 /// <summary>
 /// openListにNodeを追加することができるかチェックし、OKだったら追加する関数
 /// </summary>
@@ -361,5 +393,16 @@ VECTOR3 Stage::GetCellCenter(int x, int z)
 	center.x += BOX_SIZE * 0.5;
 	center.z += BOX_SIZE * 0.5;
 	return center;
+}
+
+void Stage::PosToMap(const VECTOR3& pos, int& x, int& z)
+{
+	x = static_cast<int>(std::floor(
+		mapData_[0].size() / 2.0f + pos.x / BOX_SIZE
+	));
+
+	z = static_cast<int>(std::ceil(
+		mapData_.size() - pos.z / BOX_SIZE
+	));
 }
 

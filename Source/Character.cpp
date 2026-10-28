@@ -8,6 +8,7 @@ Character::Character()
 	pos_ = VZero;
 	angleY_ = 0;
 	dir_ = VZero;
+	Active_ = false;
 }
 
 Character::Character(int x, int y) : Character()

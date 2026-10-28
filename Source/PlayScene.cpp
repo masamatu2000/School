@@ -1,15 +1,18 @@
-#include "PlayScene.h"
-#include"Player.h"
+﻿#include "PlayScene.h"
 #include"Enemy.h"
 #include"Stage.h"
-
+namespace {
+	const int START_WAIT_TIME = 5*60;
+	const int START_TIME =START_WAIT_TIME+ 2 * 60;
+	const int PLAY_TIMER = 180*60;
+	const int END_TIME = 5*60;
+}
 PlayScene::PlayScene()
 {
-	
 	new Stage();
-	//new Player();
-	//new Enemy();
 	player_ = FindGameObject<Player>();
+	ps_ = PlayState::READY;
+	timer_ = 0;
 }
 
 PlayScene::~PlayScene()
@@ -18,23 +21,83 @@ PlayScene::~PlayScene()
 
 void PlayScene::Update()
 {
-	
-//	ImGui::Begin("PlayScene");
-//	ImGui::InputInt("state", (int*)&state);
-//	ImGui::End();
 	VECTOR3 playerPos = player_->GetPosition();
 	SetCameraPositionAndTarget_UpVecY(
 		VGet(playerPos.x, playerPos.y + 200.0f, playerPos.z - 200.0f),
 		VGet(playerPos.x, playerPos.y, playerPos.z + 200.0f)
 	);
-	if (Input::IsKeyOnTrig(KEY_INPUT_T)) {
-		SceneManager::ChangeScene("TITLE");
+	switch (ps_)
+	{
+	case PlayState::READY:
+		timer_++;
+		if (timer_ >= START_WAIT_TIME)
+		{
+			if (timer_ >= START_TIME)
+			{
+				ps_ = PlayState::PLAY;
+				player_->SetActive(true);
+				std::list enemies = FindGameObjects<Enemy>();
+				for (auto& em : enemies) {
+					em->SetActive(true);
+				}
+				timer_ = 0;
+				break;
+			}
+			else {
+				timer_++;
+			}
+			break;
+		}
+		break;
+	case PlayState::PLAY: {
+		timer_++;
+		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER) {
+			ps_ = PlayState::END;
+		}
+		
+		if (Input::IsKeyOnTrig(KEY_INPUT_T)) {
+			SceneManager::ChangeScene("TITLE");
+		}
 	}
+		break;
+	case PlayState::END:
+		timer_++;
+		if (timer_ >= END_TIME)
+		{
+			SceneManager::ChangeScene("RESULT");
+		}
+		break;
+	default:
+		break;
+	}
+	
 
 }
 
 void PlayScene::Draw()
 {
+	int remainingSeconds = (PLAY_TIMER - timer_ + 59) / 60;
+	int starttimer = (START_WAIT_TIME - timer_)/60;
+	switch (ps_)
+	{
+	case PlayState::READY:
+		DrawString(400,0,"制限時間内に指定された場所へ向かえ！",GetColor(255,255,0));
+		if (timer_<=START_WAIT_TIME) {
+			DrawFormatString(400, 100, GetColor(255, 255, 0), "スタートまで%d", starttimer+1);
+		}
+		else {
+			DrawString(400, 100,"スタート！", GetColor(255, 255, 0));
+		}
+		break;
+	case PlayState::PLAY:
+		DrawFormatString(400, 0,GetColor(255, 255, 0),"残り時間%d:%d",remainingSeconds/60,remainingSeconds%60);
+		break;
+	case PlayState::END:
+		DrawString(400, 0, "終了！！", GetColor(255, 255, 0));
+		break;
+	default:
+		break;
+	}
 	DrawString(0, 0, "PLAY SCENE", GetColor(255, 255, 255));
 	DrawString(100, 400, "Push [T]Key To Title", GetColor(255, 255, 255));
 	
