@@ -54,6 +54,7 @@ Enemy::Enemy(const VECTOR3& pos)
 	angleY_ = 0.0f;
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
+	FindPlayerRun = false;
 }
 
 Enemy::~Enemy()
@@ -65,6 +66,14 @@ void Enemy::Update()
 	if (!Active_)
 	{
 		return;
+	}
+	if (player_ == nullptr)
+	{
+		player_ = FindGameObject<Player>();
+	}
+	if (stage_ == nullptr)
+	{
+		stage_ = FindGameObject<Stage>();
 	}
 	switch (state_)
 	{
@@ -174,6 +183,7 @@ void Enemy::UpdatePatrol()
 			waitTimer_ = 0;
 			patrolState_ = PatrolState::Moving;
 		}
+		break;
 	default:
 		break;
 	}
@@ -187,7 +197,12 @@ void Enemy::UpdateAttention()
 	if (distance > CAN_FIND_PLAYER_DIS*CAN_FIND_PLAYER_DIS)
 	{
 		state_ = EnemyState::Patrol;
+		FindPlayerRun = false;
 		return;
+	}
+	if (player_->IsDashing())
+	{
+		FindPlayerRun = true;
 	}
 	float angleRad = atan2f(toplayer.x, toplayer.z);
 	targetAngleY_ = angleRad * (180.0f / DX_PI_F);

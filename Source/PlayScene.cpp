@@ -6,6 +6,7 @@ namespace {
 	const int START_TIME =START_WAIT_TIME+ 2 * 60;
 	const int PLAY_TIMER = 180*60;
 	const int END_TIME = 5*60;
+	const int PENALTY_TIME = 20 * 60;
 }
 PlayScene::PlayScene()
 {
@@ -58,6 +59,12 @@ void PlayScene::Update()
 		}
 		else {
 			stage_ = FindGameObject<Stage>();
+		}
+		std::list enemies = FindGameObjects<Enemy>();
+		for (auto& em : enemies) {
+			if (em->DidFindPlayerRunning()) {
+				timer_ += PENALTY_TIME;
+			}
 		}
 		timer_++;
 		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER)

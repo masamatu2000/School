@@ -158,16 +158,6 @@ bool Stage::IsWalkable(int x,int z)
 
 	return tile != 0;
 }
-
-		return false;
-	}
-	int tile = mapData_[z][x];
-
-	return tile == WALKABLE
-		|| tile == PLAYER_SPAWNPOS_NUMBER
-		|| tile == ENEMY_SPAWNPOS_NUMBER
-		|| tile == PATROL_POINT_NUMBER;
-}
 /// <summary>
 /// 巡回するポジションを探索する関数
 /// </summary>
@@ -412,7 +402,7 @@ void Stage::DrawGuide()
 	const float halfSize = BOX_SIZE * 0.2f;
 
 	// 実際の床上面のY座標に合わせる
-	const float guideY =BOX_HEIGHT+0.5f;
+	const float guideY = BOX_HEIGHT + 0.5f;
 
 	for (const auto& point : guideRoute_)
 	{
@@ -436,11 +426,6 @@ void Stage::DrawGuide()
 			TRUE
 		);
 	}
-VECTOR3 Stage::GetCellCenter(int x, int z)
-{
-	VECTOR3 center = PositionOptimizer(x, z);
-	center.x += BOX_SIZE * 0.5;
-	center.z += BOX_SIZE * 0.5;
-	return center;
 }
+
 

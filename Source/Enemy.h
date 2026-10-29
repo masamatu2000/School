@@ -22,12 +22,14 @@ public:
 	~Enemy();
 	void Update()override;
 	void Draw()override;
+	bool DidFindPlayerRunning() { return FindPlayerRun; }
 private:
 	void UpdatePatrol();                 // 巡回処理
 	void UpdateAttention();              // プレイヤーへの注目処理
 	void UpdateReturning();              // 復帰処理
 	void UpdateAngry();
 	bool MoveTo(const VECTOR& targetPos); // 目的地へ移動
+
 private:
 	float targetAngleY_;//目標の回転角度
 	EnemyState state_;
@@ -37,4 +39,5 @@ private:
 	float waitTimer_;// 待機時間のタイマ－
 	Player* player_ = nullptr;
 	Stage* stage_ = nullptr;
+	bool FindPlayerRun;
 };

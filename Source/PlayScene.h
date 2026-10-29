@@ -19,7 +19,7 @@ public:
 	~PlayScene();
 	void Update() override;
 	void Draw() override;
-	
+	void SetPlayTimer(int timer) { timer_ += timer * 60; }
 private:
 	Player* player_ = nullptr;
 	Stage* stage_ = nullptr;

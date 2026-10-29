@@ -10,7 +10,7 @@ public:
 	~Player();
 	void Update() override;
 	void Draw() override;
-	bool IsDashing() const { return IsDashed_; }
+	bool IsDashing(){ return IsDashed_; }
 	bool DidArrivalGoal() { return IsGoal_; }
 private:
 	bool IsDashed_;
