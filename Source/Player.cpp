@@ -11,6 +11,8 @@ Player::Player()
 Player::Player(const VECTOR3& pos)
 {
 	pos_ = pos;
+	stage_ = FindGameObject<Stage>();
+	IsGoal_ = false;
 }
 
 Player::~Player()
@@ -19,34 +21,46 @@ Player::~Player()
 
 void Player::Update()
 {
-	float moveSpeed = NORMAL_SPEED;
-	IsDashed_ = false;
-	if (CheckHitKey(KEY_INPUT_D)) {
-		angleY_ += 1.0f;
+	if (!Active_)
+	{
+		return;
 	}
-	if (CheckHitKey(KEY_INPUT_A)) {
-		angleY_ -= 1.0f;
-	}
+		if (stage_ != nullptr)
+		{
+			IsGoal_=stage_->IsGoal(pos_);
+		}
+		else {
+			stage_ = FindGameObject<Stage>();
+		}
+		float moveSpeed = NORMAL_SPEED;
+		IsDashed_ = false;
+		if (CheckHitKey(KEY_INPUT_D)) {
+			angleY_ += 1.0f;
+		}
+		if (CheckHitKey(KEY_INPUT_A)) {
+			angleY_ -= 1.0f;
+		}
 
-	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
+		MATRIX rotation = MGetRotY(angleY_ * DegToRad);
 
-	VECTOR3 forward = VTransformSR(
-		VGet(0.0f, 0.0f, 1.0f),
-		rotation
-	);
-	dir_ = VGet(0.0f, 0.0f, 0.0f);
+		VECTOR3 forward = VTransformSR(
+			VGet(0.0f, 0.0f, 1.0f),
+			rotation
+		);
+		dir_ = VGet(0.0f, 0.0f, 0.0f);
 
-	if (CheckHitKey(KEY_INPUT_LSHIFT) || CheckHitKey(KEY_INPUT_RSHIFT)) {
-		IsDashed_ = true;
-		moveSpeed = DASH_SPEED;
-	}
-	if (CheckHitKey(KEY_INPUT_W)) {
-		dir_ = VAdd(dir_, VScale(forward, moveSpeed));
-	}
-	if (CheckHitKey(KEY_INPUT_S)) {
-		dir_ = VAdd(dir_, VScale(forward * -1, moveSpeed));
-	}
-	pos_ = VAdd(pos_, dir_);
+		if (CheckHitKey(KEY_INPUT_LSHIFT) || CheckHitKey(KEY_INPUT_RSHIFT)) {
+			IsDashed_ = true;
+			moveSpeed = DASH_SPEED;
+		}
+		if (CheckHitKey(KEY_INPUT_W)) {
+			dir_ = VAdd(dir_, VScale(forward, moveSpeed));
+		}
+		if (CheckHitKey(KEY_INPUT_S)) {
+			dir_ = VAdd(dir_, VScale(forward * -1, moveSpeed));
+		}
+		pos_ = VAdd(pos_, dir_);
+	
 }
 
 void Player::Draw()

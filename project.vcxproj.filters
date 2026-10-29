@@ -78,6 +78,7 @@
       <Filter>PlayScene</Filter>
     </ClCompile>
     <ClCompile Include="Source\Stage.cpp" />
+    <ClCompile Include="Source\ResultScene.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Screen.h" />
@@ -175,6 +176,7 @@
     <ClInclude Include="Source\Stage.h">
       <Filter>PlayScene</Filter>
     </ClInclude>
+    <ClInclude Include="Source\ResultScene.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Library">

@@ -6,6 +6,8 @@ namespace {
 	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
 	const float MOVESPEED = 1.0f;
 	const float ROTATESPEED = 0.01f;
+	const float TURN_RATE = 0.1f;
+	const float CAN_FIND_PLAYER_DIS = 100.0f;
 }
 /// <summary>
 /// ラープ関数
@@ -45,13 +47,11 @@ Enemy::Enemy(const VECTOR3& pos)
 		auto path = stage_->Navigation(goal, pos_);
 		patrolPoints_ = path;
 	}
+	player_ = FindGameObject<Player>();
 	state_ = EnemyState::Patrol;
 	patrolState_ = PatrolState::Moving;
 	dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 	angleY_ = 0.0f;
-	if (player_ == nullptr) {
-		player_ = FindGameObject<Player>();
-	}
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
 }
@@ -62,6 +62,10 @@ Enemy::~Enemy()
 
 void Enemy::Update()
 {
+	if (!Active_)
+	{
+		return;
+	}
 	switch (state_)
 	{
 	case EnemyState::None:
@@ -109,15 +113,32 @@ void Enemy::UpdatePatrol()
 {
 	switch (patrolState_)
 	{
-	case PatrolState::Moving: {
-	
-		if (stage_ == nullptr) 
+	case PatrolState::Moving: 
+	{
+		if (player_ != nullptr)
 		{
-			stage_ = FindGameObject<Stage>();
-			if (stage_ != nullptr) {
-				patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_), pos_);
+			VECTOR3 playerpos = player_->GetPosition();
+			VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
+			float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
+			if (distance <= CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS)
+			{
+				state_ = EnemyState::Attention;
 			}
 		}
+		else
+		{
+			player_ = FindGameObject<Player>();
+		}
+		if (stage_ != nullptr&&patrolPoints_.empty()) 
+		{
+			patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_), pos_);
+			currentPointIndex_ = 0;
+		}
+		else
+		{
+			stage_ = FindGameObject<Stage>();
+		}
+
 		if (patrolPoints_.size() > 0) {
 			VECTOR3 targetPoint = patrolPoints_[currentPointIndex_];
 			VECTOR3 distance = VSub(targetPoint, pos_);
@@ -134,12 +155,9 @@ void Enemy::UpdatePatrol()
 			float angleRad = atan2f(distance.x, distance.z);
 			targetAngleY_ = angleRad * (180.0f / DX_PI_F);
 			angleY_ += ROTATESPEED;
-			float rate = angleY_ / targetAngleY_;
-			if (rate > 1.0f) {
-				rate = 1.0f;
-			}
-			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), rate);
-			//壁すりとかは後で
+
+			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+			//壁すりは後で
 			pos_ = pos_ + dir_ * MOVESPEED;
 			dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 		}
@@ -163,6 +181,18 @@ void Enemy::UpdatePatrol()
 
 void Enemy::UpdateAttention()
 {
+	VECTOR3 playerpos = player_->GetPosition();
+	VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
+	float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
+	if (distance > CAN_FIND_PLAYER_DIS*CAN_FIND_PLAYER_DIS)
+	{
+		state_ = EnemyState::Patrol;
+		return;
+	}
+	float angleRad = atan2f(toplayer.x, toplayer.z);
+	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
+	angleY_ += ROTATESPEED;
+	angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
 }
 
 void Enemy::UpdateReturning()

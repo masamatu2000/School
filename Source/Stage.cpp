@@ -5,6 +5,7 @@
 #include"Enemy.h"
 #include <cmath>
 #include<limits>
+#include<cassert>
 namespace {
 	const std::string STAGE_FILE_PATH = "../Assets/Stage/Stage01.csv";
 	float BOX_SIZE = 100.0f;
@@ -13,6 +14,7 @@ namespace {
 	const int PLAYER_SPAWNPOS_NUMBER = 2;
 	const int ENEMY_SPAWNPOS_NUMBER = 3;
 	const int PATROL_POINT_NUMBER = 4;
+
 }
 Stage::Stage()
 {
@@ -22,6 +24,7 @@ Stage::Stage()
 	mapData_.clear();
 	PatorolPoint_.clear();
 	openList_.clear();
+	goalPoint_.clear();
 	std::vector<int> row;
 	for(int y=0;y<maxlines;y++)
 	{
@@ -44,7 +47,21 @@ Stage::Stage()
 			{
 				PatorolPoint_.push_back(PositionOptimizer(x, y));
 			}
+			switch (mapData_[y][x])
+			{
+			case static_cast<int>(GoalType::TeacherRoom):
+			case static_cast<int>(GoalType::ScienceRoom):
+			case static_cast<int>(GoalType::MusicRoom):
+			case static_cast<int>(GoalType::Gym):
+			{
+				goalPoint_.push_back(PositionOptimizer(x, y));
+				break;
+			}
+			default:
+				break;
+			}
 		}
+
 	}
 	for (int y = 0;y < mapData_.size();y++)
 	{
@@ -61,6 +78,9 @@ Stage::Stage()
 			}
 		}
 	}
+	assert(!goalPoint_.empty() && "Stage has no goal points");
+	int index = GetRand(static_cast<int>(goalPoint_.size())-1);
+	currentGoal_ = goalPoint_[index];
 }
 
 Stage::~Stage()
@@ -70,6 +90,7 @@ Stage::~Stage()
 
 void Stage::Update()
 {
+	
 }
 
 void Stage::Draw()
@@ -84,9 +105,42 @@ void Stage::Draw()
 				VECTOR3 CubePosB = { CubePosA.x + BOX_SIZE,BOX_HEIGHT,CubePosA.z + BOX_SIZE };
 				DrawCube3D(CubePosA,CubePosB,GetColor(255,255,255),GetColor(255,255,255),TRUE);
 			}
+			switch (mapData_[y][x])
+			{
+			case static_cast<int>(GoalType::TeacherRoom):
+			case static_cast<int>(GoalType::ScienceRoom):
+			case static_cast<int>(GoalType::MusicRoom):
+			case static_cast<int>(GoalType::Gym):
+
+				VECTOR3 center = PositionOptimizer(x, y);
+
+				// 床の表面より少し上にする
+				// center.y が床の中心なら、床上面までの高さも足す
+				center.y += 1.0f;
+
+				const float size = BOX_SIZE * 0.3f;
+
+				VECTOR3 tip = VGet(
+					center.x, center.y, center.z + size
+				);
+				VECTOR3 left = VGet(
+					center.x - size, center.y, center.z - size
+				);
+				VECTOR3 right = VGet(
+					center.x + size, center.y, center.z - size
+				);
+
+				DrawTriangle3D(
+					tip, left, right,
+					GetColor(255, 220, 0),
+					TRUE
+				);
+				break;
+			}
 		}
+		
 	}
-	
+	DrawGuide();
 }
 /// <summary>
 /// そのポジションは歩けるところか検索する関数
@@ -98,6 +152,13 @@ bool Stage::IsWalkable(int x,int z)
 	
 	if (!IsOnMap(x,z))
 	{
+		return false;
+	}
+	int tile = mapData_[z][x];
+
+	return tile != 0;
+}
+
 		return false;
 	}
 	int tile = mapData_[z][x];
@@ -118,56 +179,6 @@ VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos)
 	std::vector<float>distances;
 	float nearestdis=FLT_MAX;
 	VECTOR3 ReturnPos = VZero;
-	
-		////与えられた座標から8方向に探索を広げていく
-		//if (Stage::IsOnMap(x,z-counter)&&mapData_[z - counter][x]==4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x, z - counter);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
-		//if (Stage::IsOnMap(x, z + counter) && mapData_[z + counter][x] == 4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x, z + counter);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
-		//if (Stage::IsOnMap(x+counter, z) && mapData_[z][x+counter] == 4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x+counter, z);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
-		//if (Stage::IsOnMap(x - counter, z) && mapData_[z][x - counter] == 4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x-counter, z);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
-		//if (Stage::IsOnMap(x - counter, z-counter) && mapData_[z-counter][x - counter] == 4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x-counter, z - counter);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
-		//if (Stage::IsOnMap(x + counter, z - counter) && mapData_[z - counter][x + counter] == 4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x+counter, z - counter);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
-		//if (Stage::IsOnMap(x - counter, z + counter) && mapData_[z + counter][x - counter] == 4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x-counter, z + counter);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
-		//if (Stage::IsOnMap(x + counter, z + counter) && mapData_[z + counter][x + counter] == 4)
-		//{
-		//	VECTOR3 ReturnPos = PositionOptimizer(x+counter, z + counter);
-		//	Patorolpoint.push_back(ReturnPos);
-		//	IsDiscovery = true;
-		//}
 		for (auto Points : PatorolPoint_)
 		{
 			//各パトロールポイントの距離を比較
@@ -181,6 +192,7 @@ VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos)
 		
 	return ReturnPos;
 }
+
 /// <summary>
 /// マップの配列内かをチェックする関数
 /// </summary>
@@ -316,6 +328,18 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos)
 	}
 	return path;
 }
+bool Stage::IsGoal(const VECTOR3& pos)
+{
+	int x = 0, z = 0;
+	PosToMap(pos, x, z);
+	int GoalX = 0, GoalZ = 0;
+	PosToMap(currentGoal_, GoalX, GoalZ);
+	if (x == GoalX && z == GoalZ)
+	{
+		return true;
+	}
+	return false;
+}
 /// <summary>
 /// openListにNodeを追加することができるかチェックし、OKだったら追加する関数
 /// </summary>
@@ -355,6 +379,63 @@ void Stage::TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, i
 	openList_.push_back(newNode);
 }
 
+VECTOR3 Stage::GetCellCenter(int x, int z)
+{
+	VECTOR3 center = PositionOptimizer(x, z);
+	center.x += BOX_SIZE * 0.5;
+	center.z += BOX_SIZE * 0.5;
+	return center;
+}
+
+void Stage::PosToMap(const VECTOR3& pos, int& x, int& z)
+{
+	x = static_cast<int>(std::floor(
+		mapData_[0].size() / 2.0f + pos.x / BOX_SIZE
+	));
+
+	z = static_cast<int>(std::ceil(
+		mapData_.size() - pos.z / BOX_SIZE
+	));
+}
+/// <summary>
+/// プレイヤーの案内
+/// </summary>
+/// <param name="playerPos"></param>
+/// <param name="goalPos"></param>
+void Stage::UpdateGuide(const VECTOR3& playerPos)
+{
+	guideRoute_ = Navigation(currentGoal_, playerPos);
+}
+
+void Stage::DrawGuide()
+{
+	const float halfSize = BOX_SIZE * 0.2f;
+
+	// 実際の床上面のY座標に合わせる
+	const float guideY =BOX_HEIGHT+0.5f;
+
+	for (const auto& point : guideRoute_)
+	{
+		VECTOR3 minPos = VGet(
+			point.x - halfSize,
+			guideY,
+			point.z - halfSize
+		);
+
+		VECTOR3 maxPos = VGet(
+			point.x + halfSize,
+			guideY + 0.2f,
+			point.z + halfSize
+		);
+
+		DrawCube3D(
+			minPos,
+			maxPos,
+			GetColor(255, 220, 0),
+			GetColor(255, 220, 0),
+			TRUE
+		);
+	}
 VECTOR3 Stage::GetCellCenter(int x, int z)
 {
 	VECTOR3 center = PositionOptimizer(x, z);
