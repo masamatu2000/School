@@ -154,6 +154,7 @@
     <ClInclude Include="Library\SceneManager.h" />
     <ClInclude Include="Library\Time.h" />
     <ClInclude Include="Source\BootScene.h" />
+    <ClInclude Include="Source\Camera.h" />
     <ClInclude Include="Source\Character.h" />
     <ClInclude Include="Source\csvReader.h" />
     <ClInclude Include="Source\DataHolder.h" />
@@ -186,6 +187,7 @@
     <ClCompile Include="Library\SceneManager.cpp" />
     <ClCompile Include="Library\Time.cpp" />
     <ClCompile Include="Source\BootScene.cpp" />
+    <ClCompile Include="Source\Camera.cpp" />
     <ClCompile Include="Source\Character.cpp" />
     <ClCompile Include="Source\csvReader.cpp" />
     <ClCompile Include="Source\DataHolder.cpp" />

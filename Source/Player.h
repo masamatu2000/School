@@ -12,6 +12,7 @@ public:
 	void Draw() override;
 	bool IsDashing(){ return IsDashed_; }
 	bool DidArrivalGoal() { return IsGoal_; }
+
 private:
 	bool IsDashed_;
 	bool IsGoal_;

@@ -1,10 +1,6 @@
 #pragma once
 #include "../Library/GameObject.h"
 
-struct Collider {
-	VECTOR3 center;
-	float radius;
-};
 
 class Character : public GameObject {
 public:
@@ -14,6 +10,7 @@ public:
 	virtual void Draw() override;
 	VECTOR3 GetPosition() const { return pos_; }
 	virtual void SetActive(bool IsActive) { Active_ = IsActive; }
+	float GetRotationY() { return angleY_; }
 protected:
 	int hModel_;
 	VECTOR3 pos_;
@@ -23,30 +20,6 @@ protected:
 };
 
 
-//class Base {
-//public:
-//	Base();
-//	virtual ~Base();
-//	virtual void Draw();
-//};
-//
-//class Sub : public Base {
-//public:
-//	Sub();
-//	~Sub();
-//	void Draw() override;
-//};
-//
-//int main()
-//{
-//Sub* s = new Sub();
-//s->Draw();
-//delete s;
-//
-//Base* b = new Sub();
-//b->Draw();
-//delete b;
-//}
 
 
 

@@ -1,19 +1,24 @@
 ﻿#include "PlayScene.h"
 #include"Enemy.h"
 #include"Stage.h"
+#include"Camera.h"
 namespace {
 	const int START_WAIT_TIME = 5*60;
 	const int START_TIME =START_WAIT_TIME+ 2 * 60;
 	const int PLAY_TIMER = 180*60;
 	const int END_TIME = 5*60;
 	const int PENALTY_TIME = 20 * 60;
+	const int PENALTY_INVALID = 3 * 60;
+	
 }
 PlayScene::PlayScene()
 {
 	stage_=new Stage();
 	player_ = FindGameObject<Player>();
+	new Camera();
 	ps_ = PlayState::READY;
 	timer_ = 0;
+	invalidtimer_ = 0;
 }
 
 PlayScene::~PlayScene()
@@ -62,11 +67,13 @@ void PlayScene::Update()
 		}
 		std::list enemies = FindGameObjects<Enemy>();
 		for (auto& em : enemies) {
-			if (em->DidFindPlayerRunning()) {
+			if (em->DidFindPlayerRunning()&&invalidtimer_>PENALTY_INVALID) {
 				timer_ += PENALTY_TIME;
+				invalidtimer_ = 0;
 			}
 		}
 		timer_++;
+		invalidtimer_++;
 		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER)
 		{
 			player_->SetActive(false);

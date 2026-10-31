@@ -25,5 +25,6 @@ private:
 	Stage* stage_ = nullptr;
 	PlayState ps_;
 	int timer_;
+	int invalidtimer_;
 	std::vector<VECTOR3>GoalPoint_;
 };

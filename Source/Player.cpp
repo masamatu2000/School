@@ -13,6 +13,8 @@ Player::Player(const VECTOR3& pos)
 	pos_ = pos;
 	stage_ = FindGameObject<Stage>();
 	IsGoal_ = false;
+	IsDashed_ = false;
+	angleY_ = 0;
 }
 
 Player::~Player()
