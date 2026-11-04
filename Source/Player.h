@@ -6,7 +6,7 @@ class Player : public Character
 {
 public:
 	Player();
-	Player(const VECTOR3& pos);
+	Player(const VECTOR3& pos,const int&floorIndex);
 	~Player();
 	void Update() override;
 	void Draw() override;

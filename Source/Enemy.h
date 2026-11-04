@@ -18,7 +18,7 @@ class Player;
 class Stage;
 class Enemy :public Character {
 public:
-	Enemy(const VECTOR3&pos);
+	Enemy(const VECTOR3&pos,const int&currentIndex);
 	~Enemy();
 	void Update()override;
 	void Draw()override;

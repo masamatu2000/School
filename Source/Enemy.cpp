@@ -36,21 +36,19 @@ float AngleOptimizer(float currentAngle, float targetAngle) {
 }
 
 
-Enemy::Enemy(const VECTOR3& pos)
+Enemy::Enemy(const VECTOR3& pos, const int& floorIndex)
 {
 	pos_ = pos;
+	currentFloor_ = floorIndex;
+
 	patrolPoints_.clear();
 	stage_ = FindGameObject<Stage>();
-	if (stage_ != nullptr)
-	{
-		VECTOR3 goal = stage_->GetPatorolPoint(pos_);
-		auto path = stage_->Navigation(goal, pos_);
-		patrolPoints_ = path;
-	}
 	player_ = FindGameObject<Player>();
+
+	// 以下、既存の状態やタイマーの初期化
 	state_ = EnemyState::Patrol;
 	patrolState_ = PatrolState::Moving;
-	dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
+	dir_ = VECTOR3{ 0.0f, 0.0f, 0.0f };
 	angleY_ = 0.0f;
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
@@ -140,7 +138,7 @@ void Enemy::UpdatePatrol()
 		}
 		if (stage_ != nullptr&&patrolPoints_.empty()) 
 		{
-			patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_), pos_);
+			patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_,currentFloor_), pos_,currentFloor_);
 			currentPointIndex_ = 0;
 		}
 		else

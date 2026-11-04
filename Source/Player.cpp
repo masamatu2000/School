@@ -8,13 +8,14 @@ Player::Player()
 
 }
 
-Player::Player(const VECTOR3& pos)
+Player::Player(const VECTOR3& pos,const int&floorIndex)
 {
 	pos_ = pos;
 	stage_ = FindGameObject<Stage>();
 	IsGoal_ = false;
 	IsDashed_ = false;
 	angleY_ = 0;
+	currentFloor_ = floorIndex;
 }
 
 Player::~Player()
@@ -29,7 +30,7 @@ void Player::Update()
 	}
 		if (stage_ != nullptr)
 		{
-			IsGoal_=stage_->IsGoal(pos_);
+			IsGoal_=stage_->IsGoal(pos_,currentFloor_);
 		}
 		else {
 			stage_ = FindGameObject<Stage>();

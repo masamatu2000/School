@@ -27,11 +27,13 @@ PlayScene::~PlayScene()
 
 void PlayScene::Update()
 {
-	VECTOR3 playerPos = player_->GetPosition();
-	SetCameraPositionAndTarget_UpVecY(
-		VGet(playerPos.x, playerPos.y + 200.0f, playerPos.z - 200.0f),
-		VGet(playerPos.x, playerPos.y, playerPos.z + 200.0f)
-	);
+	VECTOR3 playerPos=VZero;
+	if (player_ != nullptr) {
+		playerPos = player_->GetPosition();
+	}
+	else {
+		player_ = FindGameObject<Player>();
+	}
 	switch (ps_)
 	{
 	case PlayState::READY:
@@ -41,6 +43,7 @@ void PlayScene::Update()
 			if (timer_ >= START_TIME)
 			{
 				ps_ = PlayState::PLAY;
+
 				player_->SetActive(true);
 				std::list enemies = FindGameObjects<Enemy>();
 				for (auto& em : enemies) {
@@ -59,7 +62,7 @@ void PlayScene::Update()
 	{
 		if (stage_ != nullptr)
 		{
-			stage_->UpdateGuide(playerPos);
+			stage_->UpdateGuide(playerPos,player_->GetCurrentFloor());
 			
 		}
 		else {
