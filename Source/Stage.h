@@ -29,6 +29,14 @@ struct FloorData //一階分のデータ
     std::vector<VECTOR3> patrolPoints;
     std::vector<VECTOR3>goalPoints;
 };
+struct StairData
+{
+	VECTOR3 startPos;
+    VECTOR3 upDir;
+    float length;
+    float height;
+    float width;
+};
 class Stage :public Character
 {
 public:
@@ -51,6 +59,8 @@ private:
     VECTOR3 GetCellCenter(int x, int z, const FloorData& floor);
     void PosToMap(const VECTOR3& pos,int &x,int &z,const int& floorIndex);
     void DrawGuide();
+	void DrawStairs();
+    void CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor);
     std::vector<FloorData> floors_;
     std::vector<std::vector<int>> mapData_;
     std::vector<SearchNode>openList_;
@@ -61,4 +71,5 @@ private:
     bool isInitialized_ = false;
     std::vector<VECTOR3> guideRoute_;
     int currentGoalFloorIndex_;
+    std::vector<StairData> stairs;
 };
