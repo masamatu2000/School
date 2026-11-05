@@ -60,6 +60,7 @@ private:
     void PosToMap(const VECTOR3& pos,int &x,int &z,const int& floorIndex);
     void DrawGuide();
 	void DrawStairs();
+	void DrawStairLanding();
     void CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor);
     std::vector<FloorData> floors_;
     std::vector<std::vector<int>> mapData_;
@@ -72,4 +73,5 @@ private:
     std::vector<VECTOR3> guideRoute_;
     int currentGoalFloorIndex_;
     std::vector<StairData> stairs;
+    std::vector<VECTOR3> stairLandingPositions_;
 };

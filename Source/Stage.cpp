@@ -166,6 +166,23 @@ void Stage::Draw()
                     );
                     break;
                 }
+                case STAIR_LANDING_NUMBER: {
+                    VECTOR3 CubePosA = PositionOptimizer(x, y, floor);
+                    CubePosA.y += BOX_HEIGHT * 0.5f; // 踊り場は半分の高さにする
+                    VECTOR3 CubePosB = {
+                        CubePosA.x + BOX_SIZE,
+                        CubePosA.y + 0.5f,
+                        CubePosA.z + BOX_SIZE
+                    };
+
+                    DrawCube3D(
+                        CubePosA, CubePosB,
+                        GetColor(255, 255, 255),
+                        GetColor(255, 255, 255),
+                        TRUE
+                    );
+                    break;
+                }
                 case static_cast<int>(GoalType::TeacherRoom):
                 case static_cast<int>(GoalType::ScienceRoom):
                 case static_cast<int>(GoalType::MusicRoom):
@@ -191,6 +208,7 @@ void Stage::Draw()
         }
     }
     DrawStairs();
+    DrawStairLanding();
     DrawGuide();
 }
 
@@ -277,6 +295,34 @@ void Stage::DrawGuide()
         }
        
  }
+
+ void Stage::DrawStairLanding()
+ {
+     const float halfSize = BOX_SIZE * 0.5f;
+
+     for (const auto& pos : stairLandingPositions_)
+     {
+         VECTOR3 minPos = VGet(
+             pos.x - halfSize,
+             pos.y - BOX_HEIGHT,
+             pos.z - halfSize
+         );
+
+         VECTOR3 maxPos = VGet(
+             pos.x + halfSize,
+             pos.y,
+             pos.z + halfSize
+         );
+
+         DrawCube3D(
+             minPos, maxPos,
+             GetColor(180, 180, 190),
+             GetColor(70, 70, 80),
+             TRUE
+         );
+     }
+ }
+
 
 void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor)
 {
@@ -379,6 +425,13 @@ void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFlo
                     visited[la.z][la.x - 1] = true;
                     landingCells.push_back(MapCell{ la.x - 1, la.z });
                 }
+            }
+            for (const MapCell& cell : landingCells)
+            {
+                VECTOR3 pos = GetCellCenter(cell.x, cell.z, lowerFloor);
+                pos.y = lowerFloor.height + stairHeight;
+
+                stairLandingPositions_.push_back(pos);
             }
             // 収集した踊り場から7を探す
             for (const MapCell& la : landingCells)
