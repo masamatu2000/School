@@ -54,6 +54,7 @@ public:
     std::vector<VECTOR3>GetGoalPoint() { return goalPoint_; }
     bool IsGoal(const VECTOR3& pos,const int& floorIndex);
     void UpdateGuide(const VECTOR3& playerPos,int floorIndex);
+	bool IsHitCollider(const VECTOR3& pos, VECTOR3& dir,float& height,const int& floorIndex);
 private:
     void TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ, int floorIndex);
     VECTOR3 GetCellCenter(int x, int z, const FloorData& floor);

@@ -750,3 +750,72 @@ void Stage::UpdateGuide(const VECTOR3& playerPos, int floorIndex)
 
     guideRoute_ = Navigation(currentGoal_, playerPos, floorIndex);
 }
+
+bool Stage::IsHitCollider(
+   const VECTOR3& pos,
+    VECTOR3& dir,
+    float& height,
+    const int& floorIndex)
+{
+    if (floorIndex < 0 ||
+        floorIndex >= static_cast<int>(floors_.size()))
+    {
+        return false;
+    }
+
+    // 指定位置へ移動できるか調べる
+    auto canMove = [&](const VECTOR3& checkPos)
+    {
+         int x, z;
+            PosToMap(checkPos, x, z, floorIndex);
+
+            // マップ外への移動も止める
+            if (!IsOnMap(x, z, floorIndex))
+            {
+                return false;
+            }
+
+            return floors_[floorIndex].map[z][x] != WALL;
+    };
+
+    // X方向だけ移動して判定
+    VECTOR3 nextPos = pos;
+    nextPos.x += dir.x;
+
+    if (!canMove(nextPos))
+    {
+        dir.x = 0.0f;
+    }
+
+    // 通れる分のX移動を反映して、Z方向を判定
+    nextPos = pos;
+    nextPos.x += dir.x;
+    nextPos.z += dir.z;
+
+    if (!canMove(nextPos))
+    {
+        dir.z = 0.0f;
+    }
+
+    // 壁すり後の移動先で、床を確認
+    nextPos = pos;
+    nextPos.x += dir.x;
+    nextPos.z += dir.z;
+
+    int x, z;
+    PosToMap(nextPos, x, z, floorIndex);
+
+    if (!IsOnMap(x, z, floorIndex))
+    {
+        return false;
+    }
+
+    if (floors_[floorIndex].map[z][x] == WALL)
+    {
+        return false;
+    }
+
+    // 壁以外にも穴などがある場合は、ここで床の有無を確認する
+    height = floors_[floorIndex].height;
+    return true;
+}

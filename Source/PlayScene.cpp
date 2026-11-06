@@ -19,6 +19,7 @@ PlayScene::PlayScene()
 	ps_ = PlayState::READY;
 	timer_ = 0;
 	invalidtimer_ = 0;
+	
 }
 
 PlayScene::~PlayScene()
