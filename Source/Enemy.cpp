@@ -36,10 +36,11 @@ float AngleOptimizer(float currentAngle, float targetAngle) {
 }
 
 
-Enemy::Enemy(const VECTOR3& pos, const int& floorIndex)
+Enemy::Enemy(const VECTOR3& pos, const int& floorIndex,const bool& CanUseStair)
 {
 	pos_ = pos;
 	currentFloor_ = floorIndex;
+	CanUseStair_ = CanUseStair;
 
 	patrolPoints_.clear();
 	stage_ = FindGameObject<Stage>();
@@ -138,7 +139,7 @@ void Enemy::UpdatePatrol()
 		}
 		if (stage_ != nullptr&&patrolPoints_.empty()) 
 		{
-			patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_,currentFloor_), pos_,currentFloor_);
+			patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_,currentFloor_), pos_,currentFloor_, CanUseStair_);
 			currentPointIndex_ = 0;
 		}
 		else

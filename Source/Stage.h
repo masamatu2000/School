@@ -36,6 +36,9 @@ struct StairData
     float length;
     float height;
     float width;
+    int lowFloorIndex;
+    int upFloorIndex;
+    bool reachesUpper = false;
 };
 class Stage :public Character
 {
@@ -46,23 +49,24 @@ public:
     void Update() override;
     void Draw() override;
 
-    bool IsWalkable(int x,int z,int floorIndex);//歩けるかどうかを判定する関数
+    bool IsWalkable(int x,int z,int floorIndex,const bool& CanUseStair);//歩けるかどうかを判定する関数
     VECTOR3 GetPatorolPoint(const VECTOR3& pos,int floorIndex);//巡回する場所を探索する関数
     bool IsOnMap(int x,int y,int floorIndex);//マップ内かどうかを判定する関数
     VECTOR3 PositionOptimizer(int x,int z, const FloorData& floor);//ポジションを最適化する関数
-    std::vector<VECTOR3> Navigation(const VECTOR3 & Goal, const VECTOR3 & pos,int floorIndex);//行きたい場所までの案内する関数
+    std::vector<VECTOR3> Navigation(const VECTOR3 & Goal, const VECTOR3 & pos,int floorIndex,const bool& CanUseStair);//行きたい場所までの案内する関数
     std::vector<VECTOR3>GetGoalPoint() { return goalPoint_; }
     bool IsGoal(const VECTOR3& pos,const int& floorIndex);
     void UpdateGuide(const VECTOR3& playerPos,int floorIndex);
-	bool IsHitCollider(const VECTOR3& pos, VECTOR3& dir,float& height,const int& floorIndex);
+	int CheckFloorIndex(const VECTOR3& pos,int& floorIndex);
+	bool IsHitCollider(const VECTOR3& pos, VECTOR3& dir,float& height,int& floorIndex);
 private:
-    void TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ, int floorIndex);
+    void TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ, int floorIndex,const bool& CanUseStair);
     VECTOR3 GetCellCenter(int x, int z, const FloorData& floor);
     void PosToMap(const VECTOR3& pos,int &x,int &z,const int& floorIndex);
     void DrawGuide();
 	void DrawStairs();
 	void DrawStairLanding();
-    void CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor);
+    void CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor,const int&lowFloorIndex,const int& upFloorIndex);
     std::vector<FloorData> floors_;
     std::vector<std::vector<int>> mapData_;
     std::vector<SearchNode>openList_;

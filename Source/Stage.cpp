@@ -91,7 +91,7 @@ Stage::Stage()
                 else if (tmp.map[z][x] == ENEMY_SPAWNPOS_NUMBER)
                 {
 
-                    new Enemy(GetCellCenter(x, z, tmp), floorIndex);
+                    new Enemy(GetCellCenter(x, z, tmp), floorIndex,false);
                 }
             }
         }
@@ -102,7 +102,7 @@ Stage::Stage()
     {
         if (i + 1 < floors_.size())
         {
-            CollectStairs(floors_[i], floors_[i + 1]);
+            CollectStairs(floors_[i], floors_[i + 1],i,i+1);
 		}
     }
 
@@ -324,7 +324,7 @@ void Stage::DrawGuide()
  }
 
 
-void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor)
+void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor,const int&lowFloorIndex,const int&upFloorIndex)
 {
     struct MapCell
     {
@@ -350,7 +350,9 @@ void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFlo
 			MapCell landingCell;
 
             StairData stair{};
+            stair.reachesUpper = false;
             StairData UpStair{};
+            UpStair.reachesUpper = true;
             if (x-1>=0&&lowerFloor.map[z][x - 1] == STAIR_LANDING_NUMBER)
             {
 				stair.upDir = VGet(-1, 0, 0);
@@ -388,6 +390,8 @@ void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFlo
                 stair.length = BOX_SIZE;
                 stair.height = stairHeight;
                 stair.width = BOX_SIZE;
+                stair.lowFloorIndex = lowFloorIndex;
+                stair.upFloorIndex = upFloorIndex;
 				stairs.push_back(stair);
             }
             for (int i = 0; i < landingCells.size(); i++)
@@ -490,7 +494,7 @@ void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFlo
 // マップの判定・座標変換
 // ------------------------------------------------------------
 
-bool Stage::IsWalkable(int x, int z, int floorIndex)
+bool Stage::IsWalkable(int x, int z, int floorIndex,const bool& CanUseStair)
 {
     if (!IsOnMap(x, z, floorIndex))
     {
@@ -498,7 +502,10 @@ bool Stage::IsWalkable(int x, int z, int floorIndex)
     }
     const auto& floor = floors_[floorIndex];
     int tile = floor.map[z][x];
-
+    if(!CanUseStair)
+    {
+		return tile != 0 && tile != STAIR_START_NUMBER && tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
+    }
     return tile != 0;
 }
 
@@ -579,7 +586,7 @@ VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos, int floorIndex)
     return ReturnPos;
 }
 
-std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, int floorIndex)
+std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, int floorIndex,const bool& CanUseStair)
 {
     openList_.clear();
     alreadyNode_.clear();
@@ -599,8 +606,8 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, 
     int Goalx = static_cast<int>(std::floor(floor.map[0].size() / 2.0f + Goal.x / BOX_SIZE));
 
     int Goalz = static_cast<int>(std::ceil(floor.map.size() - Goal.z / BOX_SIZE));
-    bool startWalkable = IsWalkable(x, z, floorIndex);
-    bool goalWalkable = IsWalkable(Goalx, Goalz, floorIndex);
+    bool startWalkable = IsWalkable(x, z, floorIndex, CanUseStair);
+    bool goalWalkable = IsWalkable(Goalx, Goalz, floorIndex, CanUseStair);
 
     if (!startWalkable || !goalWalkable)
     {
@@ -636,10 +643,10 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, 
             break;
         }
         // 選んだノードの上下左右を調べて候補を追加
-        TryAddNode(currentNode.x + 1, currentNode.z, currentNode, Goalx, Goalz, floorIndex);
-        TryAddNode(currentNode.x - 1, currentNode.z, currentNode, Goalx, Goalz, floorIndex);
-        TryAddNode(currentNode.x, currentNode.z + 1, currentNode, Goalx, Goalz, floorIndex);
-        TryAddNode(currentNode.x, currentNode.z - 1, currentNode, Goalx, Goalz, floorIndex);
+        TryAddNode(currentNode.x + 1, currentNode.z, currentNode, Goalx, Goalz, floorIndex, CanUseStair);
+        TryAddNode(currentNode.x - 1, currentNode.z, currentNode, Goalx, Goalz, floorIndex, CanUseStair);
+        TryAddNode(currentNode.x, currentNode.z + 1, currentNode, Goalx, Goalz, floorIndex, CanUseStair);
+        TryAddNode(currentNode.x, currentNode.z - 1, currentNode, Goalx, Goalz, floorIndex, CanUseStair);
     }
     // ゴールに到達できなければ経路を返さない
     if (!FoundGoal)
@@ -681,9 +688,9 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, 
 }
 
 void Stage::TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ,
-    int floorIndex)
+    int floorIndex,const bool& CanUseStair)
 {
-    if (!IsWalkable(x, z, floorIndex))
+    if (!IsWalkable(x, z, floorIndex, CanUseStair))
     {
         return;
     }
@@ -748,14 +755,26 @@ void Stage::UpdateGuide(const VECTOR3& playerPos, int floorIndex)
         return;
     }
 
-    guideRoute_ = Navigation(currentGoal_, playerPos, floorIndex);
+    guideRoute_ = Navigation(currentGoal_, playerPos, floorIndex, true);
+}
+
+int Stage::CheckFloorIndex(const VECTOR3& pos, int& floorIndex)
+{
+    for (int i = 0; i < static_cast<int>(floors_.size()); ++i)
+    {
+        if (pos.y >= floors_[i].height && pos.y < floors_[i].height)
+        {
+            return floorIndex = i;
+        }
+    }
+    return floorIndex;
 }
 
 bool Stage::IsHitCollider(
    const VECTOR3& pos,
     VECTOR3& dir,
     float& height,
-    const int& floorIndex)
+    int& floorIndex)
 {
     if (floorIndex < 0 ||
         floorIndex >= static_cast<int>(floors_.size()))
@@ -814,8 +833,44 @@ bool Stage::IsHitCollider(
     {
         return false;
     }
+	//階段の上にいる場合は、床の高さを階段の高さにする
+    for (const auto& stair : stairs)
+    {
+		VECTOR3 offset = VSub(nextPos, stair.startPos);
+		float dot = VDot(offset, stair.upDir);
+		if (dot >= 0.0f && dot <= stair.length)//内積が0以上で、階段の長さ以下である場合
+		{
+			// 階段の進行方向に沿った位置が、階段の範囲内にある
+			float sideOffsetX = offset.x - stair.upDir.x * dot;
+			float sideOffsetZ = offset.z - stair.upDir.z * dot;
+			if (std::fabs(sideOffsetX) <= stair.width * 0.5f &&
+				std::fabs(sideOffsetZ) <= stair.width * 0.5f)
+			{
+				// 階段の幅の範囲内にある
+				height = stair.startPos.y + (dot / stair.length) * stair.height;
+               
+				return true;
+			}
+		}
+        else if (stair.reachesUpper&&dot>=stair.length) {
+            floorIndex = stair.upFloorIndex;
+        }
+        else if(dot>=stair.length&&!stair.reachesUpper){
+            floorIndex = stair.lowFloorIndex;
+        }
+    }
+	// 踊り場の上にいる場合は、床の高さを踊り場の高さにする
+    for (const auto& landing : stairLandingPositions_)
+    {
+        const float halfSize = BOX_SIZE * 0.5f;
 
-    // 壁以外にも穴などがある場合は、ここで床の有無を確認する
+        if (std::fabs(nextPos.x - landing.x) <= halfSize &&
+            std::fabs(nextPos.z - landing.z) <= halfSize)
+        {
+            height = landing.y;
+            return true;
+        }
+    }
     height = floors_[floorIndex].height;
-    return true;
+    return false;
 }

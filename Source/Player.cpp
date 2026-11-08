@@ -66,7 +66,8 @@ void Player::Update()
 	//重力追加
 	//床との接触判定
 	pos_.y -= GRAVITY;
-	stage_->IsHitCollider(pos_, dir_, pos_.y, currentFloor_);
+	currentFloor_ = stage_->CheckFloorIndex(pos_, currentFloor_);
+	stage_->IsHitCollider(pos_, dir_, pos_.y,currentFloor_);
 	pos_ = VAdd(pos_, dir_);
 }
 

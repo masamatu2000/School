@@ -18,7 +18,7 @@ class Player;
 class Stage;
 class Enemy :public Character {
 public:
-	Enemy(const VECTOR3&pos,const int&currentIndex);
+	Enemy(const VECTOR3&pos,const int&currentIndex,const bool& CanUseStair);
 	~Enemy();
 	void Update()override;
 	void Draw()override;
@@ -40,4 +40,5 @@ private:
 	Player* player_ = nullptr;
 	Stage* stage_ = nullptr;
 	bool FindPlayerRun;
+	bool CanUseStair_;
 };
