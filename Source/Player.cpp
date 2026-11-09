@@ -65,10 +65,18 @@ void Player::Update()
 	}
 	//重力追加
 	//床との接触判定
+	// 重力を反映
 	pos_.y -= GRAVITY;
-	currentFloor_ = stage_->CheckFloorIndex(pos_, currentFloor_);
-	stage_->IsHitCollider(pos_, dir_, pos_.y,currentFloor_);
+	// 床高さは別の変数で受け取る
+	float groundHeight = pos_.y;
+	bool hasGround = stage_->IsHitCollider(
+		pos_, dir_, groundHeight, currentFloor_
+	);
 	pos_ = VAdd(pos_, dir_);
+	if (hasGround)
+	{
+		pos_.y = groundHeight;
+	}
 }
 
 void Player::Draw()

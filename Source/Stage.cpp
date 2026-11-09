@@ -484,6 +484,8 @@ void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFlo
                 UpStair.length = BOX_SIZE;
                 UpStair.height = stairHeight;
                 UpStair.width = BOX_SIZE;
+                UpStair.lowFloorIndex = lowFloorIndex;
+                UpStair.upFloorIndex = upFloorIndex;
                 stairs.push_back(UpStair);
             }
         }
@@ -796,7 +798,31 @@ bool Stage::IsHitCollider(
 
             return floors_[floorIndex].map[z][x] != WALL;
     };
+    auto CheckFloorIndex = [&](float& height, const StairData& stair,const bool& crossedUpperExit, const bool& crossedLowerExit)
+    {
+            int targetFloorIndex;
 
+            if (crossedUpperExit)
+            {
+                targetFloorIndex = stair.upFloorIndex;
+            }
+            else if (crossedLowerExit)
+            {
+                targetFloorIndex = stair.lowFloorIndex;
+            }
+            else
+            {
+                return false;
+            }
+            if (targetFloorIndex < 0 ||
+                targetFloorIndex >= static_cast<int>(floors_.size()))
+            {
+                return false;
+            }
+            floorIndex = targetFloorIndex;
+            height = floors_[targetFloorIndex].height;
+            return true;
+    };
     // X方向だけ移動して判定
     VECTOR3 nextPos = pos;
     nextPos.x += dir.x;
@@ -838,6 +864,35 @@ bool Stage::IsHitCollider(
     {
 		VECTOR3 offset = VSub(nextPos, stair.startPos);
 		float dot = VDot(offset, stair.upDir);
+        float previousDot =
+            VDot(VSub(pos, stair.startPos), stair.upDir);
+        // 後半の階段の上端を越えた
+        bool crossedUpperExit =
+            stair.reachesUpper &&
+            previousDot <= stair.length &&
+            dot > stair.length;
+      
+        // 前半の階段の下端を越えた
+        bool crossedLowerExit =
+            !stair.reachesUpper &&
+            previousDot >= 0.0f &&
+            dot < 0.0f;
+        VECTOR3 previousOffset = VSub(pos, stair.startPos);
+
+        float previousSideX =
+            previousOffset.x - stair.upDir.x * previousDot;
+
+        float previousSideZ =
+            previousOffset.z - stair.upDir.z * previousDot;
+
+        bool wasInsideStair =
+            previousDot >= 0.0f &&
+            previousDot <= stair.length &&
+            std::fabs(previousSideX) <= stair.width * 0.5f &&
+            std::fabs(previousSideZ) <= stair.width * 0.5f;
+        if (wasInsideStair&&CheckFloorIndex(height, stair,crossedUpperExit, crossedLowerExit)) {
+            return true;
+        }
 		if (dot >= 0.0f && dot <= stair.length)//内積が0以上で、階段の長さ以下である場合
 		{
 			// 階段の進行方向に沿った位置が、階段の範囲内にある
@@ -848,16 +903,9 @@ bool Stage::IsHitCollider(
 			{
 				// 階段の幅の範囲内にある
 				height = stair.startPos.y + (dot / stair.length) * stair.height;
-               
-				return true;
+                return true;
 			}
 		}
-        else if (stair.reachesUpper&&dot>=stair.length) {
-            floorIndex = stair.upFloorIndex;
-        }
-        else if(dot>=stair.length&&!stair.reachesUpper){
-            floorIndex = stair.lowFloorIndex;
-        }
     }
 	// 踊り場の上にいる場合は、床の高さを踊り場の高さにする
     for (const auto& landing : stairLandingPositions_)
@@ -872,5 +920,5 @@ bool Stage::IsHitCollider(
         }
     }
     height = floors_[floorIndex].height;
-    return false;
+    return true;
 }
