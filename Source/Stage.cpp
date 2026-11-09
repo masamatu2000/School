@@ -218,7 +218,7 @@ void Stage::DrawGuide()
     for (const auto& point : guideRoute_)
     {
         // 案内表示を床上面より少し上に配置する
-        const float guideY = point.y + BOX_HEIGHT + 0.5f;
+        const float guideY = point.y + BOX_HEIGHT;
         VECTOR3 minPos = VGet(point.x - halfSize, guideY, point.z - halfSize);
 
         VECTOR3 maxPos = VGet(point.x + halfSize, guideY + 0.2f, point.z + halfSize);
@@ -496,7 +496,7 @@ void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFlo
 // マップの判定・座標変換
 // ------------------------------------------------------------
 
-bool Stage::IsWalkable(int x, int z, int floorIndex,const bool& CanUseStair)
+bool Stage::IsWalkable(const int &x, const int& z, const int& floorIndex,const bool& CanUseStair)
 {
     if (!IsOnMap(x, z, floorIndex))
     {
@@ -506,12 +506,12 @@ bool Stage::IsWalkable(int x, int z, int floorIndex,const bool& CanUseStair)
     int tile = floor.map[z][x];
     if(!CanUseStair)
     {
-		return tile != 0 && tile != STAIR_START_NUMBER && tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
+		return tile != WALL && tile != STAIR_START_NUMBER && tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
     }
-    return tile != 0;
+    return tile != WALL;
 }
 
-bool Stage::IsOnMap(int x, int y, int floorIndex)
+bool Stage::IsOnMap(const int& x, const int& y, const int& floorIndex)
 {
     if (floorIndex < 0 || floorIndex >= static_cast<int>(floors_.size()))
     {
@@ -523,7 +523,7 @@ bool Stage::IsOnMap(int x, int y, int floorIndex)
     return false;
 }
 
-VECTOR3 Stage::PositionOptimizer(int x, int z, const FloorData& floor)
+VECTOR3 Stage::PositionOptimizer(const int& x, const int& z, const FloorData& floor)
 {
     float mapWidth = floor.map[z].size() * BOX_SIZE;
     float startX = -mapWidth / 2.0f;
@@ -564,7 +564,7 @@ void Stage::PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex)
 // 巡回・経路探索
 // ------------------------------------------------------------
 
-VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos, int floorIndex)
+VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos,const int& floorIndex)
 {
     if (floorIndex < 0 || floorIndex >= static_cast<int>(floors_.size()))
     {
@@ -588,8 +588,9 @@ VECTOR3 Stage::GetPatorolPoint(const VECTOR3& pos, int floorIndex)
     return ReturnPos;
 }
 
-std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, int floorIndex,const bool& CanUseStair)
+std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, const int& floorIndex,const bool& CanUseStair)
 {
+    
     openList_.clear();
     alreadyNode_.clear();
     if (floorIndex < 0 || floorIndex >= static_cast<int>(floors_.size()))
@@ -597,7 +598,8 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, 
         return {};
     }
     const auto& floor = floors_[floorIndex];
-    if (floor.map.empty() || floor.map[0].empty())
+    const auto& goal= floors_[currentGoalFloorIndex_];
+    if (floor.map.empty() || floor.map[0].empty()|| goal.map.empty() || goal.map[0].empty())
     {
         return {};
     }
@@ -605,17 +607,61 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, 
 
     int z = static_cast<int>(std::ceil(floor.map.size() - pos.z / BOX_SIZE));
 
-    int Goalx = static_cast<int>(std::floor(floor.map[0].size() / 2.0f + Goal.x / BOX_SIZE));
+    int Goalx = static_cast<int>(std::floor(goal.map[0].size() / 2.0f + Goal.x / BOX_SIZE));
 
-    int Goalz = static_cast<int>(std::ceil(floor.map.size() - Goal.z / BOX_SIZE));
+    int Goalz = static_cast<int>(std::ceil(goal.map.size() - Goal.z / BOX_SIZE));
     bool startWalkable = IsWalkable(x, z, floorIndex, CanUseStair);
-    bool goalWalkable = IsWalkable(Goalx, Goalz, floorIndex, CanUseStair);
+    bool goalWalkable = IsWalkable(Goalx, Goalz, currentGoalFloorIndex_, CanUseStair);
 
     if (!startWalkable || !goalWalkable)
     {
         return {};
     }
-    SearchNode startNode = { x, z, 0, abs(Goalx - x) + abs(Goalz - z), -1, -1 };
+    //ラムダ式で一番近い階段を探す関数
+    auto NearestStair = [&](const int& x, const int& z) {
+        float distance = 0;
+        float mindis = FLT_MAX;
+        bool IsFind = false;
+        for (const auto& stair : stairs)
+        {
+            distance = powf(stair.startPos.x - pos.x, 2) + powf(stair.startPos.z - pos.z, 2);
+            if (floorIndex< currentGoalFloorIndex_ && stair.lowFloorIndex == floorIndex && mindis>distance&&!stair.reachesUpper)
+            {
+                mindis = distance;
+
+                Goalx = static_cast<int>(std::floor(floors_[floorIndex].map[0].size() / 2.0f + stair.startPos.x / BOX_SIZE));
+                Goalz = static_cast<int>(std::ceil(floors_[floorIndex].map.size() - stair.startPos.z / BOX_SIZE));
+                IsFind = true;
+            }
+            else if (floorIndex > currentGoalFloorIndex_ && stair.upFloorIndex == floorIndex&&stair.reachesUpper)
+            {
+                VECTOR3 entrance = stair.startPos;
+                entrance.x += stair.upDir.x * stair.length;
+                entrance.z += stair.upDir.z * stair.length;
+                entrance.y += stair.height;
+                float dx = entrance.x - pos.x;
+                float dz = entrance.z - pos.z;
+                float entranceDistance = dx * dx + dz * dz;
+                if (mindis > entranceDistance)
+                {
+                    mindis = entranceDistance;
+                    Goalx = static_cast<int>(std::floor(floors_[floorIndex].map[0].size() / 2.0f + entrance.x / BOX_SIZE));
+                    Goalz = static_cast<int>(std::ceil(floors_[floorIndex].map.size() - entrance.z / BOX_SIZE));
+                    IsFind = true;
+                }
+            }
+        }
+        return IsFind;
+    };
+
+    if (floorIndex != currentGoalFloorIndex_)
+    {
+        if (!NearestStair(x, z)) {
+            return {};
+        }
+    }
+    SearchNode startNode{};
+    startNode = { x, z, 0, abs(Goalx - x) + abs(Goalz - z), -1, -1 };
     openList_.push_back(startNode);
     SearchNode currentNode;
     bool FoundGoal = false;
@@ -644,6 +690,7 @@ std::vector<VECTOR3> Stage::Navigation(const VECTOR3& Goal, const VECTOR3& pos, 
             FoundGoal = true;
             break;
         }
+
         // 選んだノードの上下左右を調べて候補を追加
         TryAddNode(currentNode.x + 1, currentNode.z, currentNode, Goalx, Goalz, floorIndex, CanUseStair);
         TryAddNode(currentNode.x - 1, currentNode.z, currentNode, Goalx, Goalz, floorIndex, CanUseStair);
@@ -748,11 +795,11 @@ bool Stage::IsGoal(const VECTOR3& pos, const int& floorIndex)
     return x == goalX && z == goalZ;
 }
 
-void Stage::UpdateGuide(const VECTOR3& playerPos, int floorIndex)
+void Stage::UpdateGuide(const VECTOR3& playerPos, const int& floorIndex)
 {
     guideRoute_.clear();
 
-    if (currentGoalFloorIndex_ < 0 || floorIndex != currentGoalFloorIndex_)
+    if (currentGoalFloorIndex_ < 0 )
     {
         return;
     }
