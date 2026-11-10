@@ -146,7 +146,6 @@ void Enemy::UpdatePatrol()
 		{
 			stage_ = FindGameObject<Stage>();
 		}
-
 		if (patrolPoints_.size() > 0) {
 			VECTOR3 targetPoint = patrolPoints_[currentPointIndex_];
 			VECTOR3 distance = VSub(targetPoint, pos_);

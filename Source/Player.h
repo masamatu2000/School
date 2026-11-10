@@ -17,4 +17,5 @@ private:
 	bool IsDashed_;
 	bool IsGoal_;
 	Stage* stage_;
+	bool canUseLanding_;
 };

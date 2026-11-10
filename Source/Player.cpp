@@ -17,6 +17,7 @@ Player::Player(const VECTOR3& pos,const int&floorIndex)
 	IsDashed_ = false;
 	angleY_ = 0;
 	currentFloor_ = floorIndex;
+	canUseLanding_ = false;
 }
 
 Player::~Player()
