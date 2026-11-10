@@ -503,7 +503,7 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
                 tile != STAIR_UP_NUMBER;
         }
     }
-    return tile != WALL&&tile!=DOWN_STAIR_LANDING_NUMBER;
+    return tile != WALL;
 }
 
 bool Stage::IsOnMap(const int& x, const int& y, const int& floorIndex)
@@ -861,7 +861,7 @@ bool Stage::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& 
     VECTOR3 nextPos = pos;
     nextPos.x += dir.x;
     nextPos.z += dir.z;
-    if (!CanMoveTo(nextPos, floorIndex))
+    if (!CanMoveTo(pos,nextPos, floorIndex))
     {
         return false;
     }
@@ -887,23 +887,30 @@ bool Stage::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& 
     return true;
 }
 
-bool Stage::CanMoveTo(const VECTOR3& pos, int floorIndex)
+bool Stage::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int floorIndex)
 {
-    int x, z;
-    PosToMap(pos, x, z, floorIndex);
-    if (!IsOnMap(x, z, floorIndex))
+    int prex, prez;
+    PosToMap(pos, prex, prez, floorIndex);
+	int nextx, nextz;
+	PosToMap(nextPos, nextx, nextz, floorIndex);
+    if (!IsOnMap(prex, prez, floorIndex)&&!IsOnMap(nextx, nextz, floorIndex))
     {
         return false;
     }
-    int tile = floors_[floorIndex].map[z][x];
-    return tile != WALL;
+    int pretile = floors_[floorIndex].map[prez][prex];
+    int nexttile = floors_[floorIndex].map[nextz][nextx];
+    if(pretile == CAN_WALKABLE && nexttile == DOWN_STAIR_LANDING_NUMBER)
+    {
+        return false;
+    }
+    return pretile != WALL && nexttile != WALL;
 }
 
 void Stage::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex)
 {
     VECTOR3 nextPos = pos;
     nextPos.x += dir.x;
-    if (!CanMoveTo(nextPos, floorIndex))
+    if (!CanMoveTo(pos,nextPos, floorIndex))
     {
         dir.x = 0.0f;
     }
@@ -912,7 +919,7 @@ void Stage::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex)
     nextPos = pos;
     nextPos.x += dir.x;
     nextPos.z += dir.z;
-    if (!CanMoveTo(nextPos, floorIndex))
+    if (!CanMoveTo(pos,nextPos, floorIndex))
     {
         dir.z = 0.0f;
     }

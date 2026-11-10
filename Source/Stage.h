@@ -136,7 +136,7 @@ private:
     std::vector<VECTOR3> BuildPath(const SearchNode& goalNode, int floorIndex);
 
     // 移動・壁すり・階段・踊り場の判定
-    bool CanMoveTo(const VECTOR3& pos, int floorIndex);
+    bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int floorIndex);
     void ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex);
     bool IsInsideStair(const VECTOR3& pos, const StairData& stair);
     bool TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& nextPos, const StairData& stair,
