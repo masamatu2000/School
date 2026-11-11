@@ -856,7 +856,7 @@ bool Stage::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& 
     {
         return false;
     }
-
+    static bool EnterdDownStair = false;
     ApplyWallSliding(pos, dir, floorIndex);
     VECTOR3 nextPos = pos;
     nextPos.x += dir.x;
@@ -873,6 +873,9 @@ bool Stage::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& 
         {
             return true;
         }
+        if (!CanMoveTo(pos, nextPos, floorIndex, EnterdDownStair)) {
+            return false;
+        }
         if (TryGetStairHeight(nextPos, stair, height))
         {
             return true;
@@ -887,20 +890,36 @@ bool Stage::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& 
     return true;
 }
 
-bool Stage::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int floorIndex)
+bool Stage::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex,const bool&EnterDown)
 {
     int prex, prez;
     PosToMap(pos, prex, prez, floorIndex);
 	int nextx, nextz;
 	PosToMap(nextPos, nextx, nextz, floorIndex);
-    if (!IsOnMap(prex, prez, floorIndex)&&!IsOnMap(nextx, nextz, floorIndex))
+    if (!IsOnMap(prex, prez, floorIndex)||!IsOnMap(nextx, nextz, floorIndex))
     {
         return false;
     }
     int pretile = floors_[floorIndex].map[prez][prex];
     int nexttile = floors_[floorIndex].map[nextz][nextx];
+    //二階から降りるとき
+    if (pretile==STAIR_START_NUMBER&&nexttile==DOWN_STAIR_LANDING_NUMBER)
+    {
+        int checkfloorIndex = floorIndex - 1;
+        pretile = floors_[checkfloorIndex].map[prez][prex];
+        nexttile = floors_[checkfloorIndex].map[nextz][nextx];
+        if (pretile == STAIR_UP_NUMBER && nexttile == STAIR_LANDING_NUMBER) {
+            floorIndex--;
+            return true;
+        }
+    }
+    //上の廊下から下の階段の踊り場に直でいけないようにする
     if(pretile == CAN_WALKABLE && nexttile == DOWN_STAIR_LANDING_NUMBER)
     {
+        return false;
+    }
+   //踊り場から下の階の廊下に直でいけないようにする
+    if (pretile == STAIR_LANDING_NUMBER && nexttile == CAN_WALKABLE) {
         return false;
     }
     return pretile != WALL && nexttile != WALL;
@@ -938,23 +957,22 @@ bool Stage::IsInsideStair(const VECTOR3& pos, const StairData& stair)
 bool Stage::TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& nextPos,
     const StairData& stair, float& height, int& floorIndex)
 {
+    const float previousDistance = VDot(VSub(pos, stair.startPos), stair.upDir);
+    const float nextDistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
     if (!IsInsideStair(pos, stair))
     {
         return false;
     }
-    const float previousDistance = VDot(VSub(pos, stair.startPos), stair.upDir);
-    const float nextDistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
     const bool crossedUpperExit =
         stair.reachesUpper && previousDistance <= stair.length && nextDistance > stair.length;
     const bool crossedLowerExit =
         !stair.reachesUpper && previousDistance >= 0.0f && nextDistance < 0.0f;
-    const bool crossedLowerEnter = stair.reachesUpper && previousDistance > stair.length && nextDistance <= stair.length;
+  
 
-    if (!crossedUpperExit && !crossedLowerExit&&!crossedLowerEnter)
+    if (!crossedUpperExit && !crossedLowerExit)
     {
         return false;
     }
-
     const int targetFloorIndex = crossedUpperExit ? stair.upFloorIndex : stair.lowFloorIndex;
     if (targetFloorIndex < 0 || targetFloorIndex >= static_cast<int>(floors_.size()))
     {
