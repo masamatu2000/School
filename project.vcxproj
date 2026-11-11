@@ -160,6 +160,7 @@
     <ClInclude Include="Source\DataHolder.h" />
     <ClInclude Include="Source\Enemy.h" />
     <ClInclude Include="Source\Fade.h" />
+    <ClInclude Include="Source\Guide.h" />
     <ClInclude Include="Source\Lerp.h" />
     <ClInclude Include="Source\Logo.h" />
     <ClInclude Include="Source\Player.h" />
@@ -168,6 +169,7 @@
     <ClInclude Include="Source\PlayScene.h" />
     <ClInclude Include="Source\SceneFactory.h" />
     <ClInclude Include="Source\Stage.h" />
+    <ClInclude Include="Source\StageData.h" />
     <ClInclude Include="Source\StageSelectScene.h" />
     <ClInclude Include="Source\TitleScene.h" />
   </ItemGroup>
@@ -193,6 +195,7 @@
     <ClCompile Include="Source\DataHolder.cpp" />
     <ClCompile Include="Source\Enemy.cpp" />
     <ClCompile Include="Source\Fade.cpp" />
+    <ClCompile Include="Source\Guide.cpp" />
     <ClCompile Include="Source\Logo.cpp" />
     <ClCompile Include="Source\Player.cpp" />
     <ClCompile Include="Source\PlayScene.cpp" />

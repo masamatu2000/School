@@ -80,6 +80,9 @@
     <ClCompile Include="Source\Stage.cpp" />
     <ClCompile Include="Source\ResultScene.cpp" />
     <ClCompile Include="Source\Camera.cpp" />
+    <ClCompile Include="Source\Guide.cpp">
+      <Filter>PlayScene</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Screen.h" />
@@ -179,6 +182,10 @@
     </ClInclude>
     <ClInclude Include="Source\ResultScene.h" />
     <ClInclude Include="Source\Camera.h" />
+    <ClInclude Include="Source\StageData.h" />
+    <ClInclude Include="Source\Guide.h">
+      <Filter>PlayScene</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Library">

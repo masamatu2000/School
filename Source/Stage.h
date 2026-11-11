@@ -4,7 +4,7 @@
 
 #include <string>
 #include <vector>
-
+#include"Guide.h"
 // CSVに記録する目的地のマス番号。
 enum class GoalType
 {
@@ -60,15 +60,14 @@ public:
     void Draw() override;
 
     // マップ判定・座標変換
-    bool IsWalkable(const int& x, const int& z, const int& floorIndex, const bool& CanUseStair);
-    bool IsOnMap(const int& x, const int& y, const int& floorIndex);
-    VECTOR3 PositionOptimizer(const int& x, const int& z, const FloorData& floor);
+    bool IsWalkable(const int& x, const int& z, const int& floorIndex, const bool& CanUseStair)const;
+    bool IsOnMap(const int& x, const int& y, const int& floorIndex)const;
+    VECTOR3 PositionOptimizer(const int& x, const int& z, const FloorData& floor)const;
 
     // 巡回・経路探索
-    VECTOR3 GetPatorolPoint(const VECTOR3& pos, const int& floorIndex);
-    std::vector<VECTOR3> Navigation(const VECTOR3& Goal, const VECTOR3& pos, const int& floorIndex,
-        const bool& CanUseStair, const bool& usePlayerGuide=false);
-
+    // VECTOR3 GetPatorolPoint(const VECTOR3& pos, const int& floorIndex);
+    //std::vector<VECTOR3> Navigation(const VECTOR3& Goal, const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair, const bool& usePlayerGuide=false);
+    std::vector<VECTOR3>Navigation(const VECTOR3& pos,const int&floorIndex,const bool& CanUseStair,const bool&PlayerGuide=false);
     // ゴール判定・案内表示
     std::vector<VECTOR3> GetGoalPoint() { return goalPoint_; }
     bool IsGoal(const VECTOR3& pos, const int& floorIndex);
@@ -78,7 +77,9 @@ public:
     int CheckFloorIndex(const VECTOR3& pos, int& floorIndex);
     // 壁すり後の移動量・床の高さ・階数を参照引数へ反映する。
     bool IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex);
-
+    std::vector<StairData> stairs;
+    VECTOR3 GetCellCenter(int x, int z, const FloorData& floor)const;
+    void PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex)const;
 private:
     // 内部処理で使うマップの添字。
     struct MapCell
@@ -123,17 +124,16 @@ private:
         float stairHeight, int lowFloorIndex, int upFloorIndex);
 
     // ワールド座標とマップの添字の変換
-    VECTOR3 GetCellCenter(int x, int z, const FloorData& floor);
-    void PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex);
+    
+    
 
     // 経路探索（階段入口の選択・探索候補の更新・経路復元）
-    bool FindNearestStairTarget(const VECTOR3& pos, int floorIndex, int& goalX, int& goalZ);
-    bool GetStairEntrance(const StairData& stair, int floorIndex, VECTOR3& entrance);
-    void TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ,
-        int floorIndex, const bool& CanUseStair);
-    int FindLowestCostNodeIndex();
-    bool FindParentNode(const SearchNode& child, SearchNode& parent);
-    std::vector<VECTOR3> BuildPath(const SearchNode& goalNode, int floorIndex);
+    //bool FindNearestStairTarget(const VECTOR3& pos, int floorIndex, int& goalX, int& goalZ);
+    //bool GetStairEntrance(const StairData& stair, int floorIndex, VECTOR3& entrance);
+    //void TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ,int floorIndex, const bool& CanUseStair);
+    //int FindLowestCostNodeIndex();
+    //bool FindParentNode(const SearchNode& child, SearchNode& parent);
+    //std::vector<VECTOR3> BuildPath(const SearchNode& goalNode, int floorIndex);
 
     // 移動・壁すり・階段・踊り場の判定
     bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex,const bool&EnterDown=false);
@@ -146,7 +146,7 @@ private:
 
     // フロア・階段
     std::vector<FloorData> floors_;
-    std::vector<StairData> stairs;
+    
     std::vector<VECTOR3> stairLandingPositions_;
 
     // A*探索中の作業データ
@@ -162,5 +162,7 @@ private:
     std::vector<std::vector<int>> mapData_;
     std::vector<VECTOR3> PatorolPoint_;
     std::vector<VECTOR3> goalPoint_;
+    
     bool isInitialized_ = false;
+    Guide* guide_;
 };

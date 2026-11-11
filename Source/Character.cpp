@@ -1,5 +1,4 @@
 #include "Character.h"
-#include "Field.h"
 #include "DataHolder.h"
 
 Character::Character()
