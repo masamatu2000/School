@@ -27,16 +27,22 @@ bool StageCollision::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& heig
         return false;
     }
 
-    // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
+    // 先に全階段の出口を調べる
     for (const auto& stair : stage_.stairs)
     {
-        if (TryChangeFloorOnStair(pos, nextPos, stair, height, floorIndex))
+        if (TryChangeFloorOnStair(
+            pos, nextPos, stair, height, floorIndex))
         {
             return true;
         }
-        if (!CanMoveTo(pos, nextPos, floorIndex, EnterdDownStair)) {
-            return false;
-        }
+    }
+    if (!CanMoveTo(pos, nextPos, floorIndex, EnterdDownStair)) {
+        return false;
+    }
+    // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
+    for (const auto& stair : stage_.stairs)
+    {
+
         if (TryGetStairHeight(nextPos, stair, height))
         {
             return true;
@@ -127,6 +133,19 @@ bool StageCollision::TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& ne
         stair.reachesUpper && previousDistance <= stair.length && nextDistance > stair.length;
     const bool crossedLowerExit =
         !stair.reachesUpper && previousDistance >= 0.0f && nextDistance < 0.0f;
+    if (stair.type == StairType::Direct && stair.reachesUpper)
+    {
+        bool crossedUpperExitDirect =
+            stair.reachesUpper && previousDistance <= stair.length && nextDistance > stair.length;
+        const int targetFloorIndex = crossedUpperExit ? stair.upFloorIndex : stair.lowFloorIndex;
+        if (crossedUpperExitDirect)
+        {
+            floorIndex = targetFloorIndex;
+            height = floors_[targetFloorIndex].height;
+            return true;
+        }
+    }
+   
 
 
     if (!crossedUpperExit && !crossedLowerExit)

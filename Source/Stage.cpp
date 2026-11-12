@@ -365,6 +365,7 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
     MapCell landing;
     MapCell Upper;
     StairData stair{};
+    StairData SecondStair{};
 	stair.type = StairType::PassLanding;
     if (!FindAdjacentTile(floor, start, STAIR_LANDING_NUMBER, directions, landing))
     {
@@ -388,6 +389,7 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
         stairs.push_back(stair);
         break;
     case StairType::Direct:
+        
         stair.reachesUpper = false;
         stair.startPos = GetCellCenter(start.x, start.z, floor);
         stair.upDir = VGet(Upper.x - start.x, 0, start.z - Upper.z);
@@ -397,7 +399,18 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
         stair.lowFloorIndex = lowFloorIndex;
         stair.upFloorIndex = upFloorIndex;
         stairs.push_back(stair);
-        RegisterUpperStair(floor, { Upper }, stairHeight, lowFloorIndex, upFloorIndex,true);
+        SecondStair.reachesUpper = true;
+        SecondStair.startPos = VAdd(stair.startPos, VScale(stair.upDir, stair.length));
+        SecondStair.upDir = stair.upDir;
+        SecondStair.startPos.y = stair.startPos.y + stair.height;
+        SecondStair.length = BOX_SIZE;
+        SecondStair.height = stairHeight;
+        SecondStair.width = BOX_SIZE;
+        SecondStair.lowFloorIndex = lowFloorIndex;
+        SecondStair.upFloorIndex = upFloorIndex;
+        SecondStair.type = StairType::Direct;
+        stairs.push_back(SecondStair);
+        //RegisterUpperStair(floor, { start }, stairHeight, lowFloorIndex, upFloorIndex, true);
         return;
     }
     const auto landingCells = CollectLandingCells(floor, landing);
