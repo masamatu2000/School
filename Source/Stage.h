@@ -27,28 +27,9 @@ struct SearchNode
     int parentZ = -1; // 経路復元に使う、直前のノードのZ座標。
 };
 
-// 1フロア分のマップと、そのフロアに配置するポイント。
-struct FloorData
-{
-    float height;
-    std::vector<std::vector<int>> map; // map[z][x]でマス番号を参照する。
-    std::vector<VECTOR3> patrolPoints; // 巡回ポイントのワールド座標。
-    std::vector<VECTOR3> goalPoints;   // 目的地候補のワールド座標。
-};
 
-// 階段の片側1本分のデータ。前半・後半をそれぞれ別のStairDataで保持する。
-struct StairData
-{
-    VECTOR3 startPos; // 階段の下端のワールド座標。
-    VECTOR3 upDir;    // 上る方向を表す、水平の単位ベクトル。
-    float length;     // 水平方向の長さ。
-    float height;     // 下端から上端までの高さ。
-    float width;
-    int lowFloorIndex;
-    int upFloorIndex;
-    bool reachesUpper = false; // true: 踊り場から上階へつながる後半の階段。
-};
 
+class Guide;
 class Stage : public Character
 {
 public:
@@ -64,9 +45,7 @@ public:
     bool IsOnMap(const int& x, const int& y, const int& floorIndex)const;
     VECTOR3 PositionOptimizer(const int& x, const int& z, const FloorData& floor)const;
 
-    // 巡回・経路探索
-    // VECTOR3 GetPatorolPoint(const VECTOR3& pos, const int& floorIndex);
-    //std::vector<VECTOR3> Navigation(const VECTOR3& Goal, const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair, const bool& usePlayerGuide=false);
+  
     std::vector<VECTOR3>Navigation(const VECTOR3& pos,const int&floorIndex,const bool& CanUseStair,const bool&PlayerGuide=false);
     // ゴール判定・案内表示
     std::vector<VECTOR3> GetGoalPoint() { return goalPoint_; }
@@ -122,18 +101,6 @@ private:
         float stairHeight);
     void RegisterUpperStair(const FloorData& floor, const std::vector<MapCell>& cells,
         float stairHeight, int lowFloorIndex, int upFloorIndex);
-
-    // ワールド座標とマップの添字の変換
-    
-    
-
-    // 経路探索（階段入口の選択・探索候補の更新・経路復元）
-    //bool FindNearestStairTarget(const VECTOR3& pos, int floorIndex, int& goalX, int& goalZ);
-    //bool GetStairEntrance(const StairData& stair, int floorIndex, VECTOR3& entrance);
-    //void TryAddNode(int x, int z, const SearchNode& currentNode, int goalX, int goalZ,int floorIndex, const bool& CanUseStair);
-    //int FindLowestCostNodeIndex();
-    //bool FindParentNode(const SearchNode& child, SearchNode& parent);
-    //std::vector<VECTOR3> BuildPath(const SearchNode& goalNode, int floorIndex);
 
     // 移動・壁すり・階段・踊り場の判定
     bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex,const bool&EnterDown=false);

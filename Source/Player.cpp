@@ -78,7 +78,7 @@ void Player::Update()
 	{
 		pos_.y = groundHeight;
 	}
-	stage_->Navigation(pos_,currentFloor_,true)
+	stage_->Navigation(pos_, currentFloor_, true);
 }
 
 void Player::Draw()

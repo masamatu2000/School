@@ -139,7 +139,7 @@ void Enemy::UpdatePatrol()
 		}
 		if (stage_ != nullptr&&patrolPoints_.empty()) 
 		{
-			patrolPoints_ = stage_->Navigation(stage_->GetPatorolPoint(pos_,currentFloor_), pos_,currentFloor_, CanUseStair_);
+			patrolPoints_ = stage_->Navigation(pos_,currentFloor_, CanUseStair_);
 			currentPointIndex_ = 0;
 		}
 		else
