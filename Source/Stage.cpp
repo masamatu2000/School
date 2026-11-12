@@ -397,7 +397,7 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
         stair.lowFloorIndex = lowFloorIndex;
         stair.upFloorIndex = upFloorIndex;
         stairs.push_back(stair);
-		RegisterUpperStair(floor,Upper, stairHeight, lowFloorIndex, upFloorIndex);
+        RegisterUpperStair(floor, { Upper }, stairHeight, lowFloorIndex, upFloorIndex,true);
         return;
     }
     const auto landingCells = CollectLandingCells(floor, landing);
@@ -458,18 +458,46 @@ void Stage::RegisterLandings(const FloorData& floor, const std::vector<MapCell>&
 }
 
 void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell>& cells,
-    float stairHeight, int lowFloorIndex, int upFloorIndex)
+    float stairHeight, int lowFloorIndex, int upFloorIndex,const bool&Direct)
 {
+    StairData stair{};
+    MapCell upperCell;
 
+    if (Direct)
+    {
+        if (cells.empty())
+        {
+            return;
+        }
+        const MapCell& cell = cells.front();
+        if (!FindAdjacentTile(
+            floor, cell, STAIR_UP_NUMBER, directions, upperCell))
+        {
+            return;
+        }
+        stair.reachesUpper = true;
+        stair.startPos = GetCellCenter(cell.x, cell.z, floor);
+        stair.startPos.y = floor.height + stairHeight;
+        stair.upDir = VGet(
+            upperCell.x - cell.x, 0, cell.z - upperCell.z);
+
+        stair.length = BOX_SIZE;
+        stair.height = stairHeight;
+        stair.width = BOX_SIZE;
+        stair.lowFloorIndex = lowFloorIndex;
+        stair.upFloorIndex = upFloorIndex;
+        stair.type = StairType::Direct;
+        stairs.push_back(stair);
+        return;
+    }
     for (const auto& cell : cells)
     {
-        MapCell upperCell;
+       
         if (!FindAdjacentTile(floor, cell, STAIR_UP_NUMBER,directions,
             upperCell))
         {
             continue;
         }
-        StairData stair{};
         stair.reachesUpper = true;
         stair.startPos = GetCellCenter(cell.x, cell.z, floor);
         stair.startPos.y = floor.height + stairHeight;
@@ -483,6 +511,7 @@ void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell
         stairs.push_back(stair);
         return;
     }
+
 }
 
 // ------------------------------------------------------------

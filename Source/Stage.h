@@ -96,7 +96,7 @@ private:
     void RegisterLandings(const FloorData& floor, const std::vector<MapCell>& cells,
         float stairHeight);
     void RegisterUpperStair(const FloorData& floor, const std::vector<MapCell>& cells,
-        float stairHeight, int lowFloorIndex, int upFloorIndex);
+        float stairHeight, int lowFloorIndex, int upFloorIndex, const bool& Direct=false);
 
     // 移動・壁すり・階段・踊り場の判定
     bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex,const bool&EnterDown=false);
