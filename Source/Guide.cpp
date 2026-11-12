@@ -131,24 +131,31 @@ bool Guide::FindNearestStairTarget(const VECTOR3& pos, int floorIndex, int& goal
 
 bool Guide::GetStairEntrance(const StairData& stair, int floorIndex, VECTOR3& entrance)
 {
-    if (floorIndex < currentGoalFloorIndex_ && stair.lowFloorIndex == floorIndex &&
-        !stair.reachesUpper)
+    switch (stair.type)
     {
-        entrance = stair.startPos;
-        return true;
+        case StairType::Direct:
+            if (stair.lowFloorIndex == floorIndex && !stair.reachesUpper)
+            {
+                entrance = stair.startPos;
+                return true;
+            }
+			break;
+        case StairType::PassLanding:
+            if (stair.lowFloorIndex == floorIndex && !stair.reachesUpper)
+            {
+                entrance = stair.startPos;
+                return true;
+            }
+            if (stair.upFloorIndex == floorIndex && stair.reachesUpper)
+            {
+                entrance = stair.startPos;
+                entrance.x += stair.upDir.x * stair.length;
+                entrance.z += stair.upDir.z * stair.length;
+                entrance.y += stair.height;
+                return true;
+			}
     }
-    if (floorIndex <= currentGoalFloorIndex_ || stair.upFloorIndex != floorIndex ||
-        !stair.reachesUpper)
-    {
-        return false;
-    }
-
-    // 下りでは、後半の階段の上端を入口にする。
-    entrance = stair.startPos;
-    entrance.x += stair.upDir.x * stair.length;
-    entrance.z += stair.upDir.z * stair.length;
-    entrance.y += stair.height;
-    return true;
+    return false;
 }
 
 

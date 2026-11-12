@@ -2,7 +2,13 @@
 #pragma once
 #include "../Library/myDxLib.h"
 #include <vector>
-
+#include<string>
+enum class StairType
+{
+    None,
+    PassLanding,
+    Direct,
+};
 //階段データ
 struct StairData
 {
@@ -14,6 +20,13 @@ struct StairData
     int lowFloorIndex;
     int upFloorIndex;
     bool reachesUpper = false; // true: 踊り場から上階へつながる後半の階段。
+	StairType type = StairType::None;
+};
+// 内部処理で使うマップの添字。
+struct MapCell
+{
+    int x;
+    int z;
 };
 //一階分のデータ
 struct FloorData
@@ -23,4 +36,22 @@ struct FloorData
     std::vector<VECTOR3> patrolPoints; // 巡回ポイントのワールド座標。
     std::vector<VECTOR3> goalPoints;   // 目的地候補のワールド座標。
 };
+namespace STAGE_DATA
+{
+    const std::string STAGE_DIRECTORY = "Assets/Stage/";
+    const  float BOX_SIZE = 100.0f;
+    const float BOX_HEIGHT = 30.0f;
+    const int WALL = 0;
+    const int CAN_WALKABLE = 1;
+    const int PLAYER_SPAWNPOS_NUMBER = 2;
+    const int ENEMY_SPAWNPOS_NUMBER = 3;
+    const int PATROL_POINT_NUMBER = 4;
+    const int STAIR_START_NUMBER = 5;
+    const int STAIR_LANDING_NUMBER = 6;
+    const int STAIR_UP_NUMBER = 7;
+    const int DOWN_STAIR_LANDING_NUMBER = 8;
+	const int DOWN_STAIR_NUMBER = 9;
+    const std::vector<MapCell> directions = { {-1, 0}, {1, 0}, {0, -1}, {0, 1} };
+} 
+
 

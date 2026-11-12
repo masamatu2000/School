@@ -1,10 +1,11 @@
 #pragma once
 
 #include "Character.h"
-
+#include"StageCollision.h"
 #include <string>
 #include <vector>
 #include"Guide.h"
+
 // CSVに記録する目的地のマス番号。
 enum class GoalType
 {
@@ -30,6 +31,7 @@ struct SearchNode
 
 
 class Guide;
+class StageCollision;
 class Stage : public Character
 {
 public:
@@ -59,14 +61,8 @@ public:
     std::vector<StairData> stairs;
     VECTOR3 GetCellCenter(int x, int z, const FloorData& floor)const;
     void PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex)const;
+    std::vector<VECTOR3> stairLandingPositions_;
 private:
-    // 内部処理で使うマップの添字。
-    struct MapCell
-    {
-        int x;
-        int z;
-    };
-
     // 初期化・読み込み
     void LoadFloors();
     void ReadFloorMap(const std::string& path, FloorData& floor);
@@ -114,7 +110,7 @@ private:
     // フロア・階段
     std::vector<FloorData> floors_;
     
-    std::vector<VECTOR3> stairLandingPositions_;
+    
 
     // A*探索中の作業データ
     std::vector<SearchNode> openList_;
@@ -132,4 +128,5 @@ private:
     
     bool isInitialized_ = false;
     Guide* guide_;
+	StageCollision* collision_;
 };

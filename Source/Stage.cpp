@@ -2,28 +2,14 @@
 #include "csvReader.h"
 #include "Player.h"
 #include "Enemy.h"
-
+#include"StageData.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>
 #include <vector>
 #include<cassert>
-namespace
-{
-    const std::string STAGE_DIRECTORY = "Assets/Stage/";
-  const  float BOX_SIZE = 100.0f;
-   const float BOX_HEIGHT = 30.0f;
-    const int WALL = 0;
-    const int CAN_WALKABLE = 1;
-    const int PLAYER_SPAWNPOS_NUMBER = 2;
-    const int ENEMY_SPAWNPOS_NUMBER = 3;
-    const int PATROL_POINT_NUMBER = 4;
-    const int STAIR_START_NUMBER = 5;
-    const int STAIR_LANDING_NUMBER = 6;
-    const int STAIR_UP_NUMBER = 7;
-    const int DOWN_STAIR_LANDING_NUMBER = 8;
-} // namespace
+using namespace STAGE_DATA;
 
 // ------------------------------------------------------------
 // 生成・初期化
@@ -42,6 +28,7 @@ Stage::Stage()
     CollectAllStairs();
     SelectRandomGoal();
     guide_ = new Guide(*this,floors_,currentGoalFloorIndex_);
+	collision_ = new StageCollision(*this, floors_);
 }
 
 Stage::~Stage()
@@ -376,29 +363,49 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
 
     // 従来と同じ探索順（左・右・上・下）で最初の踊り場を選ぶ。
     MapCell landing;
-    if (!FindAdjacentTile(floor, start, STAIR_LANDING_NUMBER, { {-1, 0}, {1, 0}, {0, -1}, {0, 1} },
-        landing))
+    MapCell Upper;
+    StairData stair{};
+	stair.type = StairType::PassLanding;
+    if (!FindAdjacentTile(floor, start, STAIR_LANDING_NUMBER, directions, landing))
     {
+        if (!FindAdjacentTile(floor, start, STAIR_UP_NUMBER, directions, Upper))
+        {
+            return;
+        }
+		stair.type = StairType::Direct;
+    }
+    switch (stair.type)
+    {
+    case StairType::PassLanding:
+        stair.reachesUpper = false;
+        stair.startPos = GetCellCenter(start.x, start.z, floor);
+        stair.upDir = VGet(landing.x - start.x, 0, start.z - landing.z);
+        stair.length = BOX_SIZE;
+        stair.height = stairHeight;
+        stair.width = BOX_SIZE;
+        stair.lowFloorIndex = lowFloorIndex;
+        stair.upFloorIndex = upFloorIndex;
+        stairs.push_back(stair);
+        break;
+    case StairType::Direct:
+        stair.reachesUpper = false;
+        stair.startPos = GetCellCenter(start.x, start.z, floor);
+        stair.upDir = VGet(Upper.x - start.x, 0, start.z - Upper.z);
+        stair.length = BOX_SIZE;
+        stair.height = stairHeight;
+        stair.width = BOX_SIZE;
+        stair.lowFloorIndex = lowFloorIndex;
+        stair.upFloorIndex = upFloorIndex;
+        stairs.push_back(stair);
+		RegisterUpperStair(floor,Upper, stairHeight, lowFloorIndex, upFloorIndex);
         return;
     }
-
-    StairData stair{};
-    stair.reachesUpper = false;
-    stair.startPos = GetCellCenter(start.x, start.z, floor);
-    stair.upDir = VGet(landing.x - start.x, 0, start.z - landing.z);
-    stair.length = BOX_SIZE;
-    stair.height = stairHeight;
-    stair.width = BOX_SIZE;
-    stair.lowFloorIndex = lowFloorIndex;
-    stair.upFloorIndex = upFloorIndex;
-    stairs.push_back(stair);
-
     const auto landingCells = CollectLandingCells(floor, landing);
     RegisterLandings(floor, landingCells, stairHeight);
     RegisterUpperStair(floor, landingCells, stairHeight, lowFloorIndex, upFloorIndex);
 }
 
-std::vector<Stage::MapCell> Stage::CollectLandingCells(const FloorData& floor, const MapCell& start)
+std::vector<MapCell> Stage::CollectLandingCells(const FloorData& floor, const MapCell& start)
 {
     std::vector<std::vector<bool>> visited;
     for (const auto& row : floor.map)
@@ -453,15 +460,15 @@ void Stage::RegisterLandings(const FloorData& floor, const std::vector<MapCell>&
 void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell>& cells,
     float stairHeight, int lowFloorIndex, int upFloorIndex)
 {
+
     for (const auto& cell : cells)
     {
         MapCell upperCell;
-        if (!FindAdjacentTile(floor, cell, STAIR_UP_NUMBER, { {0, 1}, {0, -1}, {1, 0}, {-1, 0} },
+        if (!FindAdjacentTile(floor, cell, STAIR_UP_NUMBER,directions,
             upperCell))
         {
             continue;
         }
-
         StairData stair{};
         stair.reachesUpper = true;
         stair.startPos = GetCellCenter(cell.x, cell.z, floor);
@@ -472,6 +479,7 @@ void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell
         stair.width = BOX_SIZE;
         stair.lowFloorIndex = lowFloorIndex;
         stair.upFloorIndex = upFloorIndex;
+		stair.type = StairType::PassLanding;
         stairs.push_back(stair);
         return;
     }
@@ -605,178 +613,9 @@ void Stage::UpdateGuide(const VECTOR3& playerPos, const int& floorIndex)
     guideRoute_ = guide_->Navigation(currentGoal_, playerPos, floorIndex, true,true);
 }
 
-// ------------------------------------------------------------
-// 移動・階段・床の当たり判定
-// ------------------------------------------------------------
-
-int Stage::CheckFloorIndex(const VECTOR3& pos, int& floorIndex)
-{
-    for (int i = 0; i < static_cast<int>(floors_.size()); ++i)
-    {
-        if (pos.y >= floors_[i].height && pos.y < floors_[i].height)
-        {
-            return floorIndex = i;
-        }
-    }
-    return floorIndex;
-}
 
 bool Stage::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex)
 {
-    if (floorIndex < 0 || floorIndex >= static_cast<int>(floors_.size()))
-    {
-        return false;
-    }
-    static bool EnterdDownStair = false;
-    ApplyWallSliding(pos, dir, floorIndex);
-    VECTOR3 nextPos = pos;
-    nextPos.x += dir.x;
-    nextPos.z += dir.z;
-    if (!CanMoveTo(pos,nextPos, floorIndex))
-    {
-        return false;
-    }
-
-    // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
-    for (const auto& stair : stairs)
-    {
-        if (TryChangeFloorOnStair(pos, nextPos, stair, height, floorIndex))
-        {
-            return true;
-        }
-        if (!CanMoveTo(pos, nextPos, floorIndex, EnterdDownStair)) {
-            return false;
-        }
-        if (TryGetStairHeight(nextPos, stair, height))
-        {
-            return true;
-        }
-    }
-    if (TryGetLandingHeight(nextPos, height))
-    {
-        return true;
-    }
-
-    height = floors_[floorIndex].height;
-    return true;
+   return collision_->IsHitCollider(pos, dir, height, floorIndex);
 }
 
-bool Stage::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex,const bool&EnterDown)
-{
-    int prex, prez;
-    PosToMap(pos, prex, prez, floorIndex);
-	int nextx, nextz;
-	PosToMap(nextPos, nextx, nextz, floorIndex);
-    if (!IsOnMap(prex, prez, floorIndex)||!IsOnMap(nextx, nextz, floorIndex))
-    {
-        return false;
-    }
-    int pretile = floors_[floorIndex].map[prez][prex];
-    int nexttile = floors_[floorIndex].map[nextz][nextx];
-    //二階から降りるとき
-    if (pretile==STAIR_START_NUMBER&&nexttile==DOWN_STAIR_LANDING_NUMBER)
-    {
-        int checkfloorIndex = floorIndex - 1;
-        pretile = floors_[checkfloorIndex].map[prez][prex];
-        nexttile = floors_[checkfloorIndex].map[nextz][nextx];
-        if (pretile == STAIR_UP_NUMBER && nexttile == STAIR_LANDING_NUMBER) {
-            floorIndex--;
-            return true;
-        }
-    }
-    //上の廊下から下の階段の踊り場に直でいけないようにする
-    if(pretile == CAN_WALKABLE && nexttile == DOWN_STAIR_LANDING_NUMBER)
-    {
-        return false;
-    }
-   //踊り場から下の階の廊下に直でいけないようにする
-    if (pretile == STAIR_LANDING_NUMBER && nexttile == CAN_WALKABLE) {
-        return false;
-    }
-    return pretile != WALL && nexttile != WALL;
-}
-
-void Stage::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex)
-{
-    VECTOR3 nextPos = pos;
-    nextPos.x += dir.x;
-    if (!CanMoveTo(pos,nextPos, floorIndex))
-    {
-        dir.x = 0.0f;
-    }
-
-    // 通れる分のX移動を反映してから、Z方向を調べる。
-    nextPos = pos;
-    nextPos.x += dir.x;
-    nextPos.z += dir.z;
-    if (!CanMoveTo(pos,nextPos, floorIndex))
-    {
-        dir.z = 0.0f;
-    }
-}
-
-bool Stage::IsInsideStair(const VECTOR3& pos, const StairData& stair)
-{
-    const VECTOR3 offset = VSub(pos, stair.startPos);
-    const float distance = VDot(offset, stair.upDir);
-    const float sideX = offset.x - stair.upDir.x * distance;
-    const float sideZ = offset.z - stair.upDir.z * distance;
-    return distance >= 0.0f && distance <= stair.length && std::fabs(sideX) <= stair.width * 0.5f &&
-        std::fabs(sideZ) <= stair.width * 0.5f;
-}
-
-bool Stage::TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& nextPos,
-    const StairData& stair, float& height, int& floorIndex)
-{
-    const float previousDistance = VDot(VSub(pos, stair.startPos), stair.upDir);
-    const float nextDistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
-    if (!IsInsideStair(pos, stair))
-    {
-        return false;
-    }
-    const bool crossedUpperExit =
-        stair.reachesUpper && previousDistance <= stair.length && nextDistance > stair.length;
-    const bool crossedLowerExit =
-        !stair.reachesUpper && previousDistance >= 0.0f && nextDistance < 0.0f;
-  
-
-    if (!crossedUpperExit && !crossedLowerExit)
-    {
-        return false;
-    }
-    const int targetFloorIndex = crossedUpperExit ? stair.upFloorIndex : stair.lowFloorIndex;
-    if (targetFloorIndex < 0 || targetFloorIndex >= static_cast<int>(floors_.size()))
-    {
-        return false;
-    }
-    floorIndex = targetFloorIndex;
-    height = floors_[targetFloorIndex].height;
-    return true;
-}
-
-bool Stage::TryGetStairHeight(const VECTOR3& pos, const StairData& stair, float& height)
-{
-    if (!IsInsideStair(pos, stair))
-    {
-        return false;
-    }
-    const float distance = VDot(VSub(pos, stair.startPos), stair.upDir);
-    height = stair.startPos.y + (distance / stair.length) * stair.height;
-    return true;
-}
-
-bool Stage::TryGetLandingHeight(const VECTOR3& pos, float& height)
-{
-    const float halfSize = BOX_SIZE * 0.5f;
-    for (const auto& landing : stairLandingPositions_)
-    {
-        if (!(std::fabs(pos.x - landing.x) <= halfSize && std::fabs(pos.z - landing.z) <= halfSize))
-        {
-            continue;
-        }
-  
-        height = landing.y;
-        return true;
-    }
-    return false;
-}
