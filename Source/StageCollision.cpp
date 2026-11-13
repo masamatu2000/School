@@ -18,25 +18,25 @@ bool StageCollision::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& heig
         return false;
     }
     static bool EnterdDownStair = false;
-    ApplyWallSliding(pos, dir, floorIndex);
+	static bool StairMove = false;
     VECTOR3 nextPos = pos;
     nextPos.x += dir.x;
     nextPos.z += dir.z;
-    if (!CanMoveTo(pos, nextPos, floorIndex))
-    {
-        return false;
-    }
-
     // 先に全階段の出口を調べる
-    for (const auto& stair : stage_.stairs)
+   /* for (const auto& stair : stage_.stairs)
     {
         if (TryChangeFloorOnStair(
             pos, nextPos, stair, height, floorIndex))
         {
             return true;
         }
-    }
-    if (!CanMoveTo(pos, nextPos, floorIndex, EnterdDownStair)) {
+    }*/
+    ApplyWallSliding(pos, dir, floorIndex);
+    nextPos = pos;
+    nextPos.x += dir.x;
+    nextPos.z += dir.z;
+    if (!CanMoveTo(pos, nextPos, floorIndex, stage_.stairs[0]))
+    {
         return false;
     }
     // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
@@ -57,8 +57,9 @@ bool StageCollision::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& heig
     return true;
 }
 
-bool StageCollision::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex, const bool& EnterDown)
+bool StageCollision::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex, const StairData& stair)
 {
+
     int prex, prez;
     stage_.PosToMap(pos, prex, prez, floorIndex);
     int nextx, nextz;
@@ -69,13 +70,25 @@ bool StageCollision::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& 
     }
     int pretile = floors_[floorIndex].map[prez][prex];
     int nexttile = floors_[floorIndex].map[nextz][nextx];
-    //二階から降りるとき
+    //二階から降りるとき(踊場経由)
     if (pretile == STAIR_START_NUMBER && nexttile == DOWN_STAIR_LANDING_NUMBER)
     {
-        int checkfloorIndex = floorIndex - 1;
-        pretile = floors_[checkfloorIndex].map[prez][prex];
-        nexttile = floors_[checkfloorIndex].map[nextz][nextx];
-        if (pretile == STAIR_UP_NUMBER && nexttile == STAIR_LANDING_NUMBER) {
+        if(floorIndex > 0)
+        {
+            int checkfloorIndex = floorIndex - 1;
+            pretile = floors_[checkfloorIndex].map[prez][prex];
+            nexttile = floors_[checkfloorIndex].map[nextz][nextx];
+            if (pretile == STAIR_START_NUMBER && nexttile == STAIR_LANDING_NUMBER) {
+                floorIndex--;
+                return true;
+            }
+        }
+    }
+    //二階から降りるとき（ダイレクト）
+    else if (pretile == STAIR_START_NUMBER && nexttile == DOWN_STAIR_NUMBER)
+    {
+        if(floorIndex > 0)
+        {
             floorIndex--;
             return true;
         }
@@ -89,7 +102,19 @@ bool StageCollision::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& 
     if (pretile == STAIR_LANDING_NUMBER && nexttile == CAN_WALKABLE) {
         return false;
     }
-    return pretile != WALL && nexttile != WALL;
+    if (IsInsideStair(pos, stair) && !IsInsideStair(nextPos, stair)) {
+        if (pretile == STAIR_UP_NUMBER) 
+        {
+			floorIndex++;
+        }
+        return true;
+    }
+
+    if(pretile != WALL && nexttile != WALL)
+    {
+        return true;
+    }
+    return false;
 }
 
 void StageCollision::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex)
@@ -121,46 +146,62 @@ bool StageCollision::IsInsideStair(const VECTOR3& pos, const StairData& stair)
         std::fabs(sideZ) <= stair.width * 0.5f;
 }
 
-bool StageCollision::TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& nextPos, const StairData& stair, float& height, int& floorIndex)
-{
-    const float previousDistance = VDot(VSub(pos, stair.startPos), stair.upDir);
-    const float nextDistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
-    if (!IsInsideStair(pos, stair))
-    {
-        return false;
-    }
-    const bool crossedUpperExit =
-        stair.reachesUpper && previousDistance <= stair.length && nextDistance > stair.length;
-    const bool crossedLowerExit =
-        !stair.reachesUpper && previousDistance >= 0.0f && nextDistance < 0.0f;
-    if (stair.type == StairType::Direct && stair.reachesUpper)
-    {
-        bool crossedUpperExitDirect =
-            stair.reachesUpper && previousDistance <= stair.length && nextDistance > stair.length;
-        const int targetFloorIndex = crossedUpperExit ? stair.upFloorIndex : stair.lowFloorIndex;
-        if (crossedUpperExitDirect)
-        {
-            floorIndex = targetFloorIndex;
-            height = floors_[targetFloorIndex].height;
-            return true;
-        }
-    }
-   
-
-
-    if (!crossedUpperExit && !crossedLowerExit)
-    {
-        return false;
-    }
-    const int targetFloorIndex = crossedUpperExit ? stair.upFloorIndex : stair.lowFloorIndex;
-    if (targetFloorIndex < 0 || targetFloorIndex >= static_cast<int>(floors_.size()))
-    {
-        return false;
-    }
-    floorIndex = targetFloorIndex;
-    height = floors_[targetFloorIndex].height;
-    return true;
-}
+//bool StageCollision::TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& nextPos, const StairData& stair, float& height, int& floorIndex)
+//{
+//    const float previousDistance = VDot(VSub(pos, stair.startPos), stair.upDir);
+//    const float nextDistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
+//    if (!IsInsideStair(pos, stair))
+//    {
+//        return false;
+//    }
+//    const bool crossedUpperExit =
+//        stair.reachesUpper && previousDistance <= stair.length && nextDistance > stair.length;
+//    const bool crossedLowerExit =
+//        !stair.reachesUpper && previousDistance >= 0.0f && nextDistance < 0.0f;
+//    if (stair.type == StairType::Direct && stair.reachesUpper)
+//    {
+//        const bool crossedUpperExitDirect =
+//            previousDistance <= stair.length &&
+//            nextDistance > stair.length;
+//
+//        if (!crossedUpperExitDirect)
+//        {
+//              return false;
+//        }
+//
+//        const int targetFloorIndex = stair.upFloorIndex;
+//        if (targetFloorIndex < 0 ||
+//            targetFloorIndex >= static_cast<int>(floors_.size()))
+//        {
+//            return false;
+//        }
+//
+//        int x, z;
+//        stage_.PosToMap(nextPos, x, z, targetFloorIndex);
+//
+//        if (!stage_.IsOnMap(x, z, targetFloorIndex) ||
+//            !stage_.IsWalkable(x, z, targetFloorIndex, true))
+//        {
+//            return false;
+//        }
+//
+//        floorIndex = targetFloorIndex;
+//        height = floors_[targetFloorIndex].height;
+//        return true;
+//    }
+//    if (!crossedUpperExit && !crossedLowerExit)
+//    {
+//        return false;
+//    }
+//    const int targetFloorIndex = crossedUpperExit ? stair.upFloorIndex : stair.lowFloorIndex;
+//    if (targetFloorIndex < 0 || targetFloorIndex >= static_cast<int>(floors_.size()))
+//    {
+//        return false;
+//    }
+//    floorIndex = targetFloorIndex;
+//    height = floors_[targetFloorIndex].height;
+//    return true;
+//}
 
 bool StageCollision::TryGetStairHeight(const VECTOR3& pos, const StairData& stair, float& height)
 {

@@ -476,33 +476,7 @@ void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell
     StairData stair{};
     MapCell upperCell;
 
-    if (Direct)
-    {
-        if (cells.empty())
-        {
-            return;
-        }
-        const MapCell& cell = cells.front();
-        if (!FindAdjacentTile(
-            floor, cell, STAIR_UP_NUMBER, directions, upperCell))
-        {
-            return;
-        }
-        stair.reachesUpper = true;
-        stair.startPos = GetCellCenter(cell.x, cell.z, floor);
-        stair.startPos.y = floor.height + stairHeight;
-        stair.upDir = VGet(
-            upperCell.x - cell.x, 0, cell.z - upperCell.z);
-
-        stair.length = BOX_SIZE;
-        stair.height = stairHeight;
-        stair.width = BOX_SIZE;
-        stair.lowFloorIndex = lowFloorIndex;
-        stair.upFloorIndex = upFloorIndex;
-        stair.type = StairType::Direct;
-        stairs.push_back(stair);
-        return;
-    }
+   
     for (const auto& cell : cells)
     {
        

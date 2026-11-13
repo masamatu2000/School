@@ -9,7 +9,7 @@ public:
 	~StageCollision();
 	bool IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex);
 
-    bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex, const bool& EnterDown = false);
+    bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex,const StairData & stair={});
     void ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex);
     bool IsInsideStair(const VECTOR3& pos, const StairData& stair);
     bool TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& nextPos, const StairData& stair,
