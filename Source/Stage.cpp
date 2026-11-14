@@ -529,7 +529,18 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
                 tile != STAIR_UP_NUMBER;
         }
     }
-    return tile != WALL;
+   
+    return tile != WALL&& tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
+}
+
+bool Stage::CanMoveBetween(int fromX, int fromZ, int toX, int toZ, int floorIndex, bool canUseStair) const
+{
+	if (!IsOnMap(fromX, fromZ, floorIndex) || !IsOnMap(toX, toZ, floorIndex))
+	{
+		return false;
+	}
+
+    return false;
 }
 
 bool Stage::IsOnMap(const int& x, const int& y, const int& floorIndex)const
@@ -630,8 +641,8 @@ void Stage::UpdateGuide(const VECTOR3& playerPos, const int& floorIndex)
 }
 
 
-bool Stage::IsHitCollider(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex)
+void Stage::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex)
 {
-   return collision_->IsHitCollider(pos, dir, height, floorIndex);
+    collision_->Collision(pos, dir, height, floorIndex);
 }
 

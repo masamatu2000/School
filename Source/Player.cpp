@@ -70,14 +70,11 @@ void Player::Update()
 	pos_.y -= GRAVITY;
 	// 床高さは別の変数で受け取る
 	float groundHeight = pos_.y;
-	bool hasGround = stage_->IsHitCollider(
+	stage_->Collision(
 		pos_, dir_, groundHeight, currentFloor_
 	);
 	pos_ = VAdd(pos_, dir_);
-	if (hasGround)
-	{
-		pos_.y = groundHeight;
-	}
+	pos_.y = groundHeight;
 	stage_->Navigation(pos_, currentFloor_, true);
 }
 

@@ -178,9 +178,6 @@
     <ClInclude Include="Source\Enemy.h">
       <Filter>PlayScene</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Stage.h">
-      <Filter>PlayScene</Filter>
-    </ClInclude>
     <ClInclude Include="Source\ResultScene.h" />
     <ClInclude Include="Source\Camera.h" />
     <ClInclude Include="Source\StageData.h" />
@@ -188,6 +185,9 @@
       <Filter>PlayScene</Filter>
     </ClInclude>
     <ClInclude Include="Source\StageCollision.h" />
+    <ClInclude Include="Source\Stage.h">
+      <Filter>StageSelectScene</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Library">
