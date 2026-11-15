@@ -505,7 +505,7 @@ void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell
 // マップ判定・座標変換
 // ------------------------------------------------------------
 
-bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const bool& CanUseStair)const
+bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const bool& CanUseStair, const bool& PlayerWalk)const
 {
     if (!IsOnMap(x, z, floorIndex))
     {
@@ -513,6 +513,21 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
     }
     const auto& floor = floors_[floorIndex];
     int tile = floor.map[z][x];
+    if (PlayerWalk)
+    {
+		static bool PassStairEnter = false;
+        if (!PassStairEnter)
+        {
+			return tile != WALL && tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
+        }
+        else {
+            if(tile==STAIR_START_NUMBER)
+            {
+                PassStairEnter = true;
+                return true;
+            }
+        }
+    }
     if (!CanUseStair)
     {
         if (floorIndex != 0) {

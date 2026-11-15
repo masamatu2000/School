@@ -43,7 +43,7 @@ public:
     void Draw() override;
 
     // マップ判定・座標変換
-    bool IsWalkable(const int& x, const int& z, const int& floorIndex, const bool& CanUseStair)const;
+    bool IsWalkable(const int& x, const int& z, const int& floorIndex, const bool& CanUseStair, const bool& PlayerWalk)const;
     bool CanMoveBetween(
         int fromX, int fromZ,
         int toX, int toZ,
