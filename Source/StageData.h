@@ -39,7 +39,7 @@ struct FloorData
 namespace STAGE_DATA
 {
     const std::string STAGE_DIRECTORY = "Assets/Stage/";
-    const  float BOX_SIZE = 200.0f;
+    const  float BOX_SIZE = 250.0f;
     const float BOX_HEIGHT = 50.0f;
     const int WALL = 0;
     const int CAN_WALKABLE = 1;
@@ -51,6 +51,7 @@ namespace STAGE_DATA
     const int STAIR_UP_NUMBER = 7;
     const int DOWN_STAIR_LANDING_NUMBER = 8;
 	const int DOWN_STAIR_NUMBER = 9;
+    const int STAIR_ENTER_NUMBER = 10;
     const std::vector<MapCell> directions = { {-1, 0}, {1, 0}, {0, -1}, {0, 1} };
 } 
 

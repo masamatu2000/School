@@ -37,7 +37,6 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
     }
     if (TryGetLandingHeight(nextPos, height))
     {
-		onStair_ = true;
         return;
     }
     height = floors_[floorIndex].height;
@@ -45,90 +44,139 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
     return;
 }
 
-bool StageCollision::CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos,const int& floorIndex)
+bool StageCollision::CanMoveTo(
+    const VECTOR3& pos,
+    const VECTOR3& nextPos,
+    const int& floorIndex)
 {
-    // 上階へ出る移動は、上階のマップで移動先を確認する
-    for (const auto& stair : stage_.stairs)
+    int preX, preZ;
+    int nextX, nextZ;
+
+    stage_.PosToMap(pos, preX, preZ, floorIndex);
+    stage_.PosToMap(nextPos, nextX, nextZ, floorIndex);
+
+    if (!stage_.IsOnMap(preX, preZ, floorIndex) ||
+        !stage_.IsOnMap(nextX, nextZ, floorIndex))
     {
-        if (floorIndex != stair.lowFloorIndex)
+        return false;
+    }
+
+    // 移動判定では、スポーンマスも廊下として扱う
+    const auto ToMovementTile = [](int tile) -> int
         {
-            continue;
-        }
+            if (tile == PLAYER_SPAWNPOS_NUMBER)
+            {
+                return CAN_WALKABLE;
+            }
 
-        if (!onStair_ || !IsInsideStair(pos, stair))
+            return tile;
+        };
+
+    const int preTile =
+        ToMovementTile(floors_[floorIndex].map[preZ][preX]);
+
+    const int nextTile =
+        ToMovementTile(floors_[floorIndex].map[nextZ][nextX]);
+
+    // 階段上での移動判定
+    if (onStair_)
+    {
+        for (const auto& stair : stage_.stairs)
         {
-            continue;
-        }
+            const bool matchesFloor =
+                floorIndex == stair.lowFloorIndex ||
+                floorIndex == stair.upFloorIndex;
 
-        // ここからは、現在乗っている階段の移動判定
-        VECTOR3 offset = VSub(nextPos, stair.startPos);
-        float distance = VDot(offset, stair.upDir);
+            if (!matchesFloor)
+            {
+                continue;
+            }
 
-        float sideX = offset.x - stair.upDir.x * distance;
-        float sideZ = offset.z - stair.upDir.z * distance;
+            // 上階からは、上階につながる階段だけを判定する
+            if (floorIndex == stair.upFloorIndex &&
+                !stair.reachesUpper)
+            {
+                continue;
+            }
 
-        // 横からは出られない
-        if (std::fabs(sideX) > stair.width * 0.5f ||
-            std::fabs(sideZ) > stair.width * 0.5f)
-        {
-            return false;
-        }
+            if (!IsInsideStair(pos, stair))
+            {
+                continue;
+            }
 
-        // 階段の範囲内なら移動可能
-        if (distance >= 0.0f && distance <= stair.length)
-        {
-            return true;
-        }
+            const VECTOR3 offset = VSub(nextPos, stair.startPos);
+            const float distance = VDot(offset, stair.upDir);
 
-        // 上階につながる上端を越えた場合
-        if (stair.reachesUpper && distance > stair.length)
-        {
-            int targetX, targetZ;
-            int targetFloor = stair.upFloorIndex;
+            const float sideX =
+                offset.x - stair.upDir.x * distance;
+            const float sideZ =
+                offset.z - stair.upDir.z * distance;
 
-            stage_.PosToMap(nextPos, targetX, targetZ, targetFloor);
+            // 階段の横からは出られない
+            const float halfWidth = stair.width * 0.5f;
 
-            if (!stage_.IsOnMap(targetX, targetZ, targetFloor))
+            if (std::fabs(sideX) > halfWidth ||
+                std::fabs(sideZ) > halfWidth)
             {
                 return false;
             }
 
-            return floors_[targetFloor].map[targetZ][targetX] != WALL;
+            // 階段の範囲内なら移動可能
+            if (distance >= 0.0f && distance <= stair.length)
+            {
+                return true;
+            }
+
+            // 上階へ出る場合は、上階のマップで確認する
+            if (stair.reachesUpper && distance > stair.length)
+            {
+                const int targetFloor = stair.upFloorIndex;
+                int targetX, targetZ;
+
+                stage_.PosToMap(
+                    nextPos, targetX, targetZ, targetFloor);
+
+                if (!stage_.IsOnMap(
+                    targetX, targetZ, targetFloor))
+                {
+                    return false;
+                }
+
+                return floors_[targetFloor].map[targetZ][targetX]
+                    != WALL;
+            }
         }
     }
-    int prex, prez;
-    stage_.PosToMap(pos, prex, prez, floorIndex);
-    int nextx, nextz;
-    stage_.PosToMap(nextPos, nextx, nextz, floorIndex);
-    if (!stage_.IsOnMap(prex, prez, floorIndex) || !stage_.IsOnMap(nextx, nextz, floorIndex))
+
+    // タイル間の移動制限
+    switch (preTile)
     {
-        return false;
+    case CAN_WALKABLE:
+        // 廊下から直接入れない場所
+        switch (nextTile)
+        {
+        case STAIR_START_NUMBER:
+        case DOWN_STAIR_LANDING_NUMBER:
+        case DOWN_STAIR_NUMBER:
+            return false;
+
+        default:
+            break;
+        }
+        break;
+
+    case STAIR_UP_NUMBER:
+    case STAIR_LANDING_NUMBER:
+    case DOWN_STAIR_LANDING_NUMBER:
+        // 階段・踊り場から直接廊下へは出られない
+        if (nextTile == CAN_WALKABLE)
+        {
+            return false;
+        }
+        break;
     }
-    int pretile = floors_[floorIndex].map[prez][prex];
-    int nexttile = floors_[floorIndex].map[nextz][nextx];
- 
-    //上の廊下から下の階段or踊り場に直でいけないようにする
-    if (pretile == CAN_WALKABLE && (nexttile == DOWN_STAIR_LANDING_NUMBER||nexttile == DOWN_STAIR_NUMBER))
-    {
-        return false;
-    }
-	//踊り場から廊下に直でいけないようにする
-    if (pretile == STAIR_LANDING_NUMBER && nexttile == CAN_WALKABLE) {
-        return false;
-    }
-	//踊り場から上の廊下に直でいけないようにする
-    if (pretile == DOWN_STAIR_LANDING_NUMBER && nexttile == CAN_WALKABLE) {
-        return false;
-    }
-    if (pretile == CAN_WALKABLE && nexttile == DOWN_STAIR_NUMBER)
-    {
-		return false;
-    }
-    if(pretile != WALL && nexttile != WALL)
-    {
-        return true;
-    }
-    return false;
+    // 移動制限に該当せず、両方とも壁でなければ移動可能
+    return preTile != WALL && nextTile != WALL;
 }
 
 void StageCollision::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex)
@@ -176,14 +224,8 @@ void StageCollision::TryChangeFloor(const VECTOR3& pos, const VECTOR3& nextPos, 
     {
         if (floorIndex > 0)
         {
-            int checkfloorIndex = floorIndex - 1;
-            pretile = floors_[checkfloorIndex].map[prez][prex];
-            nexttile = floors_[checkfloorIndex].map[nextz][nextx];
-            if (pretile == STAIR_START_NUMBER && nexttile == STAIR_LANDING_NUMBER) {
-                floorIndex--;
-              
-                return;
-            }
+            floorIndex--;
+			return;
         }
     }
     //二階から降りるとき（ダイレクト）

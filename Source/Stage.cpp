@@ -222,6 +222,7 @@ void Stage::DrawCell(const FloorData& floor, int x, int z)
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
+	case STAIR_ENTER_NUMBER:
         DrawCellBlock(floor, x, z, true);
         break;
     case static_cast<int>(GoalType::TeacherRoom):
