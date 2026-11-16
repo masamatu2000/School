@@ -5,6 +5,7 @@
 #include"StageData.h"
 #include <algorithm>
 #include <cmath>
+#include<math.h>
 #include <limits>
 #include <string>
 #include <vector>
@@ -23,8 +24,39 @@ Stage::Stage()
     openList_.clear();
     goalPoint_.clear();
     stairs.clear();
-
     LoadFloors();
+    // マップの幅を計算して、ステージの左下を原点にするためのオフセットを求める。
+    float maxColumns = 0.0f;
+    for (const auto& floorData : floors_)
+    {
+        if (floorData.map.empty())
+        {
+            continue;
+        }
+
+        float columns = static_cast<float>(floorData.map[0].size());
+        if (columns > maxColumns)
+        {
+            maxColumns = columns;
+        }
+    }
+    float mapWidth = maxColumns * BOX_SIZE;
+    StartX = -mapWidth / 2.0f;
+	// マップの高さを計算して、ステージの左下を原点にするためのオフセットを求める。
+    maxRows = 0.0f;
+    for (const auto& floorData : floors_)
+    {
+        float rows = static_cast<float>(floorData.map.size());
+        if (rows > maxRows)
+        {
+            maxRows = rows;
+        }
+    }
+    for (int i = 0; i < static_cast<int>(floors_.size()); ++i)
+    {
+        CollectFloorPoints(floors_[i]);
+        SpawnFloorObjects(floors_[i], i);
+    }
     CollectAllStairs();
     SelectRandomGoal();
     guide_ = new Guide(*this,floors_,currentGoalFloorIndex_);
@@ -48,8 +80,6 @@ void Stage::LoadFloors()
         FloorData floor;
         floor.height = settings.GetFloat(row, 1);
         ReadFloorMap(STAGE_DIRECTORY + settings.GetString(row, 0), floor);
-        CollectFloorPoints(floor);
-        SpawnFloorObjects(floor, static_cast<int>(floors_.size()));
         floors_.push_back(floor);
     }
 }
@@ -548,15 +578,6 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
     return tile != WALL&& tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
 }
 
-bool Stage::CanMoveBetween(int fromX, int fromZ, int toX, int toZ, int floorIndex, bool canUseStair) const
-{
-	if (!IsOnMap(fromX, fromZ, floorIndex) || !IsOnMap(toX, toZ, floorIndex))
-	{
-		return false;
-	}
-
-    return false;
-}
 
 bool Stage::IsOnMap(const int& x, const int& y, const int& floorIndex)const
 {
@@ -574,12 +595,10 @@ bool Stage::IsOnMap(const int& x, const int& y, const int& floorIndex)const
 
 VECTOR3 Stage::PositionOptimizer(const int& x, const int& z, const FloorData& floor)const
 {
-    float mapWidth = floor.map[z].size() * BOX_SIZE;
-    float startX = -mapWidth / 2.0f;
-
-    float worldX = startX + x * BOX_SIZE;
-    float worldZ = BOX_SIZE * floor.map.size() - BOX_SIZE * z;
-
+	//共通の原点を基準にして、マップの左下を原点とする座標系に変換する
+    float worldX = StartX + x * BOX_SIZE;
+	//一番大きいマップのz座標を基準にして、マップの上方向を正のz軸とする座標系に変換する
+    float worldZ = BOX_SIZE * maxRows - BOX_SIZE * z;
     return VGet(worldX, floor.height, worldZ);
 }
 
@@ -604,9 +623,8 @@ void Stage::PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex)c
     {
         return;
     }
-    x = static_cast<int>(std::floor(floor.map[0].size() / 2.0f + pos.x / BOX_SIZE));
-
-    z = static_cast<int>(std::ceil(floor.map.size() - pos.z / BOX_SIZE));
+    x = static_cast<int>(std::floor((pos.x - StartX) / BOX_SIZE));
+    z = static_cast<int>(std::ceil(maxRows - pos.z / BOX_SIZE));
 }
 
 // ------------------------------------------------------------
