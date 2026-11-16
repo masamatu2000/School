@@ -139,7 +139,15 @@ bool Guide::GetStairEntrance(const StairData& stair, int floorIndex, VECTOR3& en
                 entrance = stair.startPos;
                 return true;
             }
-			break;
+            if(stair.upFloorIndex == floorIndex && stair.reachesUpper)
+            {
+                entrance = stair.startPos;
+                entrance.x += stair.upDir.x * stair.length;
+                entrance.z += stair.upDir.z * stair.length;
+                entrance.y += stair.height;
+                return true;
+            }
+            break;
         case StairType::PassLanding:
             if (stair.lowFloorIndex == floorIndex && !stair.reachesUpper)
             {
