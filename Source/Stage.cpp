@@ -355,7 +355,7 @@ void Stage::CollectStairs(const FloorData& lowerFloor, const FloorData& upperFlo
     }
 }
 
-bool Stage::HasTile(const FloorData& floor, const MapCell& cell, int tile)
+bool Stage::HasTile(const FloorData& floor, const MapCell& cell, int tile)const
 {
     if (cell.z < 0 || cell.z >= static_cast<int>(floor.map.size()))
     {
@@ -369,8 +369,9 @@ bool Stage::HasTile(const FloorData& floor, const MapCell& cell, int tile)
 }
 
 bool Stage::FindAdjacentTile(const FloorData& floor, const MapCell& origin, int tile,
-    const std::vector<MapCell>& directions, MapCell& result)
+    const std::vector<MapCell>& directions, MapCell& result)const
 {
+    
     for (const auto& direction : directions)
     {
         const MapCell next = { origin.x + direction.x, origin.z + direction.z };
@@ -378,12 +379,35 @@ bool Stage::FindAdjacentTile(const FloorData& floor, const MapCell& origin, int 
         {
             continue;
         }
+        
         result = next;
         return true;
     }
     return false;
 }
+std::vector<MapCell> Stage::FindAdjacentTiles(
+    const FloorData& floor,
+    const MapCell& origin,
+    int tile,
+    const std::vector<MapCell>& directions) const
+{
+    std::vector<MapCell> results;
 
+    for (const auto& direction : directions)
+    {
+        MapCell next = {
+            origin.x + direction.x,
+            origin.z + direction.z
+        };
+
+        if (HasTile(floor, next, tile))
+        {
+            results.push_back(next);
+        }
+    }
+
+    return results;
+}
 void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float stairHeight,
     int lowFloorIndex, int upFloorIndex)
 {
@@ -675,8 +699,8 @@ void Stage::UpdateGuide(const VECTOR3& playerPos, const int& floorIndex)
 }
 
 
-void Stage::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex)
+void Stage::Collision(const VECTOR3& pos, VECTOR3& dir, float& height,const float&radius ,int& floorIndex)
 {
-    collision_->Collision(pos, dir, height, floorIndex);
+    collision_->Collision(pos, dir, height, radius,floorIndex);
 }
 

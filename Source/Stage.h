@@ -59,15 +59,26 @@ public:
     bool IsGoal(const VECTOR3& pos, const int& floorIndex);
     void UpdateGuide(const VECTOR3& playerPos, const int& floorIndex);
 
-    // 階数・移動先の判定
-    int CheckFloorIndex(const VECTOR3& pos, int& floorIndex);
     // 壁すり後の移動量・床の高さ・階数を参照引数へ反映する。
-    void Collision(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex); 
+    void Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex);
     std::vector<StairData> stairs;
     VECTOR3 GetCellCenter(int x, int z, const FloorData& floor)const;
     void PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex)const;
     std::vector<VECTOR3> stairLandingPositions_;
-    bool HasTile(const FloorData& floor, const MapCell& cell, int tile);
+    bool HasTile(const FloorData& floor, const MapCell& cell, int tile)const;
+    StageCollision* GetCollision() const
+    {
+        return collision_;
+    }
+    bool FindAdjacentTile(const FloorData& floor, const MapCell& origin, int tile,
+        const std::vector<MapCell>& directions, MapCell& result)const;
+    std::vector<MapCell>FindAdjacentTiles(
+        const FloorData& floor,
+        const MapCell& origin,
+        int tile,
+        const std::vector<MapCell>& directions) const;
+    // フロア・階段
+    std::vector<FloorData> floors_;
 private:
     // 初期化・読み込み
     void LoadFloors();
@@ -94,8 +105,7 @@ private:
     void CollectStairAt(const FloorData& floor, const MapCell& start, float stairHeight,
         int lowFloorIndex, int upFloorIndex);
    
-    bool FindAdjacentTile(const FloorData& floor, const MapCell& origin, int tile,
-        const std::vector<MapCell>& directions, MapCell& result);
+  
     std::vector<MapCell> CollectLandingCells(const FloorData& floor, const MapCell& start);
     void AddLandingNeighbors(const FloorData& floor, const MapCell& current,
         std::vector<std::vector<bool>>& visited, std::vector<MapCell>& cells);
@@ -103,21 +113,6 @@ private:
         float stairHeight);
     void RegisterUpperStair(const FloorData& floor, const std::vector<MapCell>& cells,
         float stairHeight, int lowFloorIndex, int upFloorIndex, const bool& Direct=false);
-
-    // 移動・壁すり・階段・踊り場の判定
-    bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos, int& floorIndex,const bool&EnterDown=false);
-    void ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex);
-    bool IsInsideStair(const VECTOR3& pos, const StairData& stair);
-    bool TryChangeFloorOnStair(const VECTOR3& pos, const VECTOR3& nextPos, const StairData& stair,
-        float& height, int& floorIndex);
-    bool TryGetStairHeight(const VECTOR3& pos, const StairData& stair, float& height);
-    bool TryGetLandingHeight(const VECTOR3& pos, float& height);
-
-    // フロア・階段
-    std::vector<FloorData> floors_;
-    
-    
-
     // A*探索中の作業データ
     std::vector<SearchNode> openList_;
     std::vector<SearchNode> alreadyNode_;

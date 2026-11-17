@@ -1,6 +1,7 @@
 #include "StageCollision.h"
 #include <cmath>
 #include"Stage.h"
+#include <algorithm>
 using namespace STAGE_DATA;
 StageCollision::StageCollision(const Stage& stage,const std::vector<FloorData>& floors)
 	:stage_(stage), floors_(floors), onStair_(false)
@@ -11,18 +12,18 @@ StageCollision::~StageCollision()
 {
 }
 
-void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, int& floorIndex)
+void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float&radius,int& floorIndex)
 {
     if (floorIndex < 0 || floorIndex >= static_cast<int>(floors_.size()))
     {
         return;
     }
-    
+ 
     ApplyWallSliding(pos, dir, floorIndex);
-    VECTOR3 nextPos = pos;
-    nextPos.x += dir.x;
-    nextPos.z += dir.z;
-
+    VECTOR3 nextPos = VAdd(pos,dir);
+    VECTOR3 push = Push(pos, radius, floorIndex);
+    dir = VAdd(dir, push);
+    nextPos = VAdd(pos, dir);
     TryChangeFloor(pos, nextPos, floorIndex);
 
     // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
@@ -51,7 +52,7 @@ bool StageCollision::CanMoveTo(
 {
     int preX, preZ;
     int nextX, nextZ;
-
+    
     stage_.PosToMap(pos, preX, preZ, floorIndex);
     stage_.PosToMap(nextPos, nextX, nextZ, floorIndex);
 
@@ -179,8 +180,9 @@ bool StageCollision::CanMoveTo(
     return preTile != WALL && nextTile != WALL;
 }
 
-void StageCollision::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir, int floorIndex)
+void StageCollision::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir,const int& floorIndex)
 {
+   
     VECTOR3 nextPos = pos;
     nextPos.x += dir.x;
     if (!CanMoveTo(pos, nextPos, floorIndex))
@@ -286,4 +288,88 @@ bool StageCollision::TryGetLandingHeight(const VECTOR3& pos, float& height)
         return true;
     }
     return false;
+}
+
+
+bool StageCollision::IsCameraBlocked(
+    const VECTOR3& pos,const float& radius,int floorIndex)
+{
+  
+    if (floorIndex < 0 ||
+        floorIndex >= static_cast<int>(floors_.size()))
+    {
+        return true;
+    }
+
+    int x, z;
+    stage_.PosToMap(pos, x, z, floorIndex);
+
+    if (!stage_.IsOnMap(x, z, floorIndex))
+    {
+        return true;
+    }
+    VECTOR3 push = Push(pos, radius, floorIndex);
+
+    return push.Size() > 0.0f;
+}
+
+VECTOR3 StageCollision::Push(const VECTOR3& pos,const float&radius,const int&floorIndex)
+{
+    int x, z;
+    stage_.PosToMap(pos,x,z,floorIndex);
+    MapCell start = { x,z };
+    auto walls = stage_.FindAdjacentTiles(stage_.floors_[floorIndex], start, WALL, directions);
+    VECTOR3 correctedPos = pos;
+   
+    for (const auto& wall : walls)
+    {
+        VECTOR3 push = VZero;
+        float halfSize = BOX_SIZE * 0.5f;
+        VECTOR3 wallCenter = stage_.GetCellCenter(wall.x, wall.z, stage_.floors_[floorIndex]);
+        float minX = wallCenter.x - halfSize;
+        float maxX = wallCenter.x + halfSize;
+        float minZ = wallCenter.z - halfSize;
+        float maxZ = wallCenter.z + halfSize;
+        VECTOR3 closestPoint = correctedPos;
+        closestPoint.x = std::clamp(correctedPos.x, minX, maxX);
+        closestPoint.z = std::clamp(correctedPos.z, minZ, maxZ);
+        VECTOR3 difference = VSub(correctedPos, closestPoint);
+        float distance = difference.Size();
+        if (distance > 0.0f && distance < radius)
+        {
+            VECTOR3 normal = VScale(difference, 1.0f / distance);
+            float pushDistance = radius - distance;
+            // この分だけプレイヤーの位置を押し戻す
+            push = VScale(normal, pushDistance);
+        }
+        else if (distance <= 0.0f)
+        {
+            float left = correctedPos.x - minX;
+            float right = maxX - correctedPos.x;
+            float back = correctedPos.z - minZ;
+            float front = maxZ - correctedPos.z;
+            float NearX = (std::min)(left, right);
+            float NearZ = (std::min)(back, front);
+            if (NearX <= NearZ)
+            {
+                // 左の面なら−X、右の面なら＋X
+                float pushX = (left <= right)
+                    ? -(left + radius)
+                    : (right + radius);
+
+                push = VECTOR3{ pushX, 0.0f, 0.0f };
+            }
+            else
+            {
+                // 奥の面（minZ）なら−Z、手前の面（maxZ）なら＋Z
+                float pushZ = (back <= front)
+                    ? -(back + radius)
+                    : (front + radius);
+
+                push = VECTOR3{ 0.0f, 0.0f, pushZ };
+            }
+        }
+        correctedPos = VAdd(correctedPos, push);
+    }
+    return VSub(correctedPos, pos);
 }

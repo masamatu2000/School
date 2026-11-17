@@ -19,6 +19,7 @@ protected:
 	VECTOR3 dir_;
 	bool Active_;
 	int currentFloor_;
+	int radius_;
 };
 
 

@@ -1,7 +1,11 @@
 #pragma once
 #include"../Library/GameObject.h"
 #include"Player.h"
+#include"StageCollision.h"
+#include"Stage.h"
 class Player;
+class StageCollision;
+class Stage;
 class Camera :public GameObject{
 public:
 	Camera();
@@ -11,4 +15,7 @@ private:
 	VECTOR3 target_;
 	VECTOR3 offset_;
 	Player* player_;
+	StageCollision* collision_;
+	Stage* stage_;
+	float currentRate_ = 0.0f;
 };

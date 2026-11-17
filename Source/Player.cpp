@@ -3,6 +3,8 @@ namespace {
 	const float NORMAL_SPEED = 1.0f;
 	const float DASH_SPEED = 2.0f;
 	const float GRAVITY = 9.8f/60.0f;
+	const float PLAYER_RADIUS = 10.0f;
+	const int CAMERA_SPACE = 10.0f;
 }
 Player::Player()
 {
@@ -18,6 +20,7 @@ Player::Player(const VECTOR3& pos,const int&floorIndex)
 	angleY_ = 0;
 	currentFloor_ = floorIndex;
 	canUseLanding_ = false;
+	radius_ = PLAYER_RADIUS;
 }
 
 Player::~Player()
@@ -71,7 +74,7 @@ void Player::Update()
 	// 床高さは別の変数で受け取る
 	float groundHeight = pos_.y;
 	stage_->Collision(
-		pos_, dir_, groundHeight, currentFloor_
+		pos_, dir_, groundHeight,radius_+CAMERA_SPACE, currentFloor_
 	);
 	pos_ = VAdd(pos_, dir_);
 	pos_.y = groundHeight;
@@ -94,6 +97,6 @@ void Player::Draw()
 	);
 	VECTOR3 forwardEnd = VAdd(pos_, VScale(forward, 40.0f));
 
-	DrawCapsule3D(Bottom, Top, 10.0f, 16, GetColor(255, 255, 0), GetColor(255, 255, 255), TRUE);
+	DrawCapsule3D(Bottom, Top, PLAYER_RADIUS, 16, GetColor(255, 255, 0), GetColor(255, 255, 255), TRUE);
 	DrawLine3D(pos_, forwardEnd, GetColor(255, 0, 0));
 }
