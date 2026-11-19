@@ -300,7 +300,7 @@ bool StageCollision::TryGetLandingHeight(const VECTOR3& pos, float& height)
 
 
 bool StageCollision::IsCameraBlocked(
-    const VECTOR3& pos,const float& radius,int floorIndex)
+    VECTOR3& pos,const float& radius,int floorIndex)
 {
   
     if (floorIndex < 0 ||
@@ -317,7 +317,7 @@ bool StageCollision::IsCameraBlocked(
         return true;
     }
     VECTOR3 push = Push(pos,radius, floorIndex);
-
+    pos = pos+push;
     return push.Size() > 0.0f;
 }
 

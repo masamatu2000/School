@@ -20,7 +20,7 @@ public:
     bool TryGetStairHeight(const VECTOR3& pos, const StairData& stair, float& height);
     bool TryGetLandingHeight(const VECTOR3& pos, float& height);
     StageCollision* GetThisPointer() { return this; }
-    bool IsCameraBlocked(const VECTOR3& pos,const float& radius, int floorIndex);
+    bool IsCameraBlocked(VECTOR3& pos,const float& radius, int floorIndex);
     VECTOR3 Push(const VECTOR3& pos, const float& radius, const int& floorIndex);
 private:
     const Stage& stage_;
