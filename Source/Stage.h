@@ -44,11 +44,6 @@ public:
 
     // マップ判定・座標変換
     bool IsWalkable(const int& x, const int& z, const int& floorIndex, const bool& CanUseStair, const bool& PlayerWalk=false)const;
-    bool CanMoveBetween(
-        int fromX, int fromZ,
-        int toX, int toZ,
-        int floorIndex,
-        bool canUseStair) const;
     bool IsOnMap(const int& x, const int& y, const int& floorIndex)const;
     VECTOR3 PositionOptimizer(const int& x, const int& z, const FloorData& floor)const;
 
@@ -91,9 +86,9 @@ private:
     void SelectRandomGoal();
 
     // フロア・目的地・案内・階段の描画
-    void DrawFloor(const FloorData& floor);
-    void DrawCell(const FloorData& floor, int x, int z);
-    void DrawCellBlock(const FloorData& floor, int x, int z,bool isFloor,bool isLanding=false);
+    void DrawFloor(const FloorData& floor, int& floorIndex);
+    void DrawCell(const FloorData& floor, int x, int z,int& floorIndex);
+    void DrawCellBlock(const FloorData& floor, int x, int z, const int& Cell,int& floorIndex);
     void DrawGoalMarker(VECTOR3 center);
     void DrawGuide();
     void DrawStairs();

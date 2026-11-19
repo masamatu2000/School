@@ -21,7 +21,7 @@ public:
     bool TryGetLandingHeight(const VECTOR3& pos, float& height);
     StageCollision* GetThisPointer() { return this; }
     bool IsCameraBlocked(const VECTOR3& pos,const float& radius, int floorIndex);
-    VECTOR3 Push(const VECTOR3& pos,const float& radius,const int& floorIndex);
+    VECTOR3 Push(const VECTOR3& pos, const float& radius, const int& floorIndex);
 private:
     const Stage& stage_;
     const std::vector<FloorData>& floors_;

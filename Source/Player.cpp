@@ -74,7 +74,7 @@ void Player::Update()
 	// 床高さは別の変数で受け取る
 	float groundHeight = pos_.y;
 	stage_->Collision(
-		pos_, dir_, groundHeight,radius_+CAMERA_SPACE, currentFloor_
+		pos_, dir_, groundHeight,radius_, currentFloor_
 	);
 	pos_ = VAdd(pos_, dir_);
 	pos_.y = groundHeight;

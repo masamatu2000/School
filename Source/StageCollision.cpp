@@ -2,6 +2,8 @@
 #include <cmath>
 #include"Stage.h"
 #include <algorithm>
+#include <cstdio>
+#include<Windows.h>
 using namespace STAGE_DATA;
 StageCollision::StageCollision(const Stage& stage,const std::vector<FloorData>& floors)
 	:stage_(stage), floors_(floors), onStair_(false)
@@ -20,11 +22,13 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
     }
  
     ApplyWallSliding(pos, dir, floorIndex);
-    VECTOR3 nextPos = VAdd(pos,dir);
-    VECTOR3 push = Push(pos, radius, floorIndex);
+
+    
+    VECTOR3 push = Push(pos,radius, floorIndex);
     dir = VAdd(dir, push);
-    nextPos = VAdd(pos, dir);
+    VECTOR3 nextPos = VAdd(pos, dir);
     TryChangeFloor(pos, nextPos, floorIndex);
+    
 
     // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
     for (const auto& stair : stage_.stairs)
@@ -165,7 +169,7 @@ bool StageCollision::CanMoveTo(
             break;
         }
         break;
-
+   
     case STAIR_UP_NUMBER:
     case STAIR_LANDING_NUMBER:
     case DOWN_STAIR_LANDING_NUMBER:
@@ -174,10 +178,14 @@ bool StageCollision::CanMoveTo(
         {
             return false;
         }
+   
         break;
     }
-    // 移動制限に該当せず、両方とも壁でなければ移動可能
-    return preTile != WALL && nextTile != WALL;
+    if (preTile != WALL && nextTile != WALL)
+    {
+        return true;
+    }
+    return false;
 }
 
 void StageCollision::ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir,const int& floorIndex)
@@ -308,7 +316,7 @@ bool StageCollision::IsCameraBlocked(
     {
         return true;
     }
-    VECTOR3 push = Push(pos, radius, floorIndex);
+    VECTOR3 push = Push(pos,radius, floorIndex);
 
     return push.Size() > 0.0f;
 }
@@ -320,9 +328,51 @@ VECTOR3 StageCollision::Push(const VECTOR3& pos,const float&radius,const int&flo
     MapCell start = { x,z };
     auto walls = stage_.FindAdjacentTiles(stage_.floors_[floorIndex], start, WALL, directions);
     VECTOR3 correctedPos = pos;
-   
+    bool hasOpenUpperExit = false;
+    MapCell upperExitCell{};
+    for (const auto& stair : stage_.stairs)
+    {
+        if (!stair.reachesUpper ||
+            floorIndex != stair.lowFloorIndex ||
+            !IsInsideStair(pos, stair))
+        {
+            continue;
+        }
+
+        // 上端の境界からわずかに先を調べて、出口側のセルを取る
+        constexpr float exitOffset = 0.01f;
+        const VECTOR3 exitPos = VAdd(
+            stair.startPos, VScale(stair.upDir, stair.length + exitOffset));
+
+        int upperX, upperZ;
+        stage_.PosToMap(exitPos, upperX, upperZ, stair.upFloorIndex);
+
+        if (!stage_.IsOnMap(upperX, upperZ, stair.upFloorIndex))
+        {
+            continue;
+        }
+
+        // 出口の通行条件がほかにもあるなら、CanMoveTo の上階出口と揃える
+        if (stage_.floors_[stair.upFloorIndex].map[upperZ][upperX] == WALL)
+        {
+            continue;
+        }
+
+        // walls は下階から取得しているので、除外する座標も下階で求める
+        stage_.PosToMap(exitPos, upperExitCell.x, upperExitCell.z, floorIndex);
+        hasOpenUpperExit = true;
+        break;
+    }
     for (const auto& wall : walls)
     {
+        if (hasOpenUpperExit &&
+            wall.x == upperExitCell.x &&
+            wall.z == upperExitCell.z)
+        {
+            continue;
+        }
+
+
         VECTOR3 push = VZero;
         float halfSize = BOX_SIZE * 0.5f;
         VECTOR3 wallCenter = stage_.GetCellCenter(wall.x, wall.z, stage_.floors_[floorIndex]);
@@ -368,6 +418,15 @@ VECTOR3 StageCollision::Push(const VECTOR3& pos,const float&radius,const int&flo
 
                 push = VECTOR3{ 0.0f, 0.0f, pushZ };
             }
+        }
+        if (push.x != 0.0f || push.z != 0.0f)
+        {
+            char message[160];
+            std::snprintf(
+                message, sizeof(message),
+                "floor=%d wall=(%d,%d) distance=%.2f radius=%.2f push=(%.2f,%.2f)\n",
+                floorIndex, wall.x, wall.z, distance, radius, push.x, push.z);
+            OutputDebugStringA(message);
         }
         correctedPos = VAdd(correctedPos, push);
     }

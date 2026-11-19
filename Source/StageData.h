@@ -39,7 +39,7 @@ struct FloorData
 namespace STAGE_DATA
 {
     const std::string STAGE_DIRECTORY = "Assets/Stage/";
-    const  float BOX_SIZE = 250.0f;
+    const  float BOX_SIZE = 230.0f;
     const float BOX_HEIGHT = 50.0f;
     const int WALL = 0;
     const int CAN_WALKABLE = 1;

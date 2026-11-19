@@ -189,41 +189,45 @@ void Stage::Draw()
 {
     for (const auto& floor : floors_)
     {
-        DrawFloor(floor);
+        for (int i = 0;i < floors_.size();i++)
+        {
+            DrawFloor(floors_[i],i);
+        }
+       
     }
     DrawStairs();
     DrawStairLanding();
     DrawGuide();
 }
 
-void Stage::DrawFloor(const FloorData& floor)
+void Stage::DrawFloor(const FloorData& floor,int& floorIndex)
 {
     for (int z = 0; z < static_cast<int>(floor.map.size()); ++z)
     {
         for (int x = 0; x < static_cast<int>(floor.map[z].size()); ++x)
         {
-            DrawCell(floor, x, z);
+            DrawCell(floor, x, z, floorIndex);
         }
     }
 }
 
-void Stage::DrawCell(const FloorData& floor, int x, int z)
+void Stage::DrawCell(const FloorData& floor, int x, int z,int& floorIndex)
 {
     const int tile = floor.map[z][x];
     switch (tile)
     {
     case WALL:
-        DrawCellBlock(floor, x, z, false, false);
+        DrawCellBlock(floor, x, z,tile, floorIndex);
         break;
     case STAIR_LANDING_NUMBER:
-        DrawCellBlock(floor, x, z, false,true);
+        DrawCellBlock(floor, x, z,tile, floorIndex);
         break;
     case CAN_WALKABLE:
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
 	case STAIR_ENTER_NUMBER:
-        DrawCellBlock(floor, x, z, true);
+        DrawCellBlock(floor, x, z, tile, floorIndex);
         break;
     case static_cast<int>(GoalType::TeacherRoom):
     case static_cast<int>(GoalType::ScienceRoom):
@@ -234,24 +238,45 @@ void Stage::DrawCell(const FloorData& floor, int x, int z)
     }
 }
 
-void Stage::DrawCellBlock(const FloorData& floor, int x, int z, bool isFloor,bool isLanding)
+void Stage::DrawCellBlock(const FloorData& floor, int x, int z,const int& Cell,int& floorIndex)
 {
     VECTOR3 minPos = PositionOptimizer(x, z, floor);
     float boxHeight =BOX_HEIGHT;
     unsigned int Color = GetColor(255, 255, 255);
-    if (isLanding)
+    switch (Cell)
     {
+    case STAIR_LANDING_NUMBER:
         minPos.y += BOX_HEIGHT * 0.5f;
         Color = GetColor(255, 255, 255);
-    }
-    else if (isFloor)
-    {
+        break;
+    case CAN_WALKABLE:
+    case PLAYER_SPAWNPOS_NUMBER:
+    case ENEMY_SPAWNPOS_NUMBER:
+    case PATROL_POINT_NUMBER:
+    case STAIR_ENTER_NUMBER:
         minPos.y -= BOX_HEIGHT * 0.5;
         boxHeight = BOX_HEIGHT * 0.5;
-        Color=GetColor(255, 255, 0);
+        Color = GetColor(255, 255, 0);
+        break;
+    case WALL:
+        minPos.y = floor.height;
+        if (floorIndex + 1 < static_cast<int>(floors_.size()))
+        {
+            boxHeight = floors_[floorIndex + 1].height - floor.height;
+        }
+        else
+        {
+            // 最上階は、階間の高さが一定なら直下の階との差を使う
+            boxHeight = floorIndex > 0
+                ? floor.height - floors_[floorIndex - 1].height
+                : BOX_SIZE; // 1階だけのマップでは1マス分の高さ
+        }
+        Color = GetColor(80, 80, 80);
     }
     const VECTOR3 maxPos = { minPos.x + BOX_SIZE, minPos.y +boxHeight, minPos.z + BOX_SIZE };
+    SetUseLighting(FALSE);
     DrawCube3D(minPos, maxPos, Color, Color, TRUE);
+    SetUseLighting(TRUE);
 }
 
 
@@ -568,21 +593,7 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
     }
     const auto& floor = floors_[floorIndex];
     int tile = floor.map[z][x];
-    if (PlayerWalk)
-    {
-		static bool PassStairEnter = false;
-        if (!PassStairEnter)
-        {
-			return tile != WALL && tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
-        }
-        else {
-            if(tile==STAIR_START_NUMBER)
-            {
-                PassStairEnter = true;
-                return true;
-            }
-        }
-    }
+    
     if (!CanUseStair)
     {
         if (floorIndex != 0) {
@@ -600,7 +611,7 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
         }
     }
    
-    return tile != WALL&& tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER;
+    return tile != WALL&& tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER&&tile!=DOWN_STAIR_NUMBER;
 }
 
 
