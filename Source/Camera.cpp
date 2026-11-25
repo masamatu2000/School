@@ -3,20 +3,20 @@
 #include "../ImGui/imgui_internal.h"
 #include <algorithm>
 namespace {
-	const VECTOR3 PLAYER_TO_CAMERA = { 0.0f,100.0f,-200.0f };
+	const VECTOR3 PLAYER_TO_CAMERA = { 0.0f,100.0f,-250.0f };
     const float ABS_CAMERA = 5.0f;
 	const float TARGET_CAMERA_SPEED = 0.01f;
     const int CHECK_COUNT = 100;
     const float CAMERA_RADIUS = 10.0f;
     const float CAMERA_SPACE = 40.0f;
-    const float CAMERA_MAX_Y = 160.0f;
+    const float CAMERA_MAX_Y = 200.0f;
 }
 Camera::Camera()
 {
     player_ = nullptr;
     stage_ = nullptr;
     collision_ = nullptr;
-    currentRate_ = 1.0f;
+    currentRate_ = 1.0f;// currentRate_ が 0 なら壁際の高さ、1 なら通常の高さ
 }
 float Camera::CameraLerp(float start, float end, float t) {
     return start + (end - start) * t;
@@ -79,11 +79,14 @@ void Camera::Update()
     currentRate_ = (std::min)(currentRate_, targetRate);
     offset.x *= currentRate_;
     offset.z *= currentRate_;
-    offset.y = CameraLerp(PLAYER_TO_CAMERA.y,CAMERA_MAX_Y,currentRate_);
+    offset.y = CameraLerp(CAMERA_MAX_Y,PLAYER_TO_CAMERA.y,currentRate_);
     cameraPos = VAdd(playerPos, offset);
-    // ローカルの +Z がプレイヤーの正面。10.0f は注視点を前にずらす最大距離
     VECTOR3 forward = VTransform(VGet(0.0f, 0.0f, 1.0f), rotation);
-    float lookAhead = 10.0f * (1.0f - currentRate_);
+    float lookAhead = 20.0f * (1.0f - currentRate_);
+    if (lookAhead <= 5.0f)
+    {
+        lookAhead = 5.0f;
+    }
     VECTOR3 targetPos = VAdd(playerPos, VScale(forward, lookAhead));
     SetCameraPositionAndTarget_UpVecY(cameraPos, targetPos);
 }

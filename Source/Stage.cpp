@@ -11,7 +11,9 @@
 #include <vector>
 #include<cassert>
 using namespace STAGE_DATA;
+namespace {
 
+}
 // ------------------------------------------------------------
 // 生成・初期化
 // ------------------------------------------------------------
@@ -42,7 +44,7 @@ Stage::Stage()
     }
     float mapWidth = maxColumns * BOX_SIZE;
     StartX = -mapWidth / 2.0f;
-	// マップの高さを計算して、ステージの左下を原点にするためのオフセットを求める。
+    // マップの高さを計算して、ステージの左下を原点にするためのオフセットを求める。
     maxRows = 0.0f;
     for (const auto& floorData : floors_)
     {
@@ -59,8 +61,9 @@ Stage::Stage()
     }
     CollectAllStairs();
     SelectRandomGoal();
-    guide_ = new Guide(*this,floors_,currentGoalFloorIndex_);
-	collision_ = new StageCollision(*this, floors_);
+    guide_ = new Guide(*this, floors_, currentGoalFloorIndex_);
+    collision_ = new StageCollision(*this, floors_);
+    floortile_ = LoadGraph("Assets/Model/floortile.png");
 }
 
 Stage::~Stage()
@@ -191,16 +194,16 @@ void Stage::Draw()
     {
         for (int i = 0;i < floors_.size();i++)
         {
-            DrawFloor(floors_[i],i);
+            DrawFloor(floors_[i], i);
         }
-       
+
     }
     DrawStairs();
     DrawStairLanding();
     DrawGuide();
 }
 
-void Stage::DrawFloor(const FloorData& floor,int& floorIndex)
+void Stage::DrawFloor(const FloorData& floor, int& floorIndex)
 {
     for (int z = 0; z < static_cast<int>(floor.map.size()); ++z)
     {
@@ -211,22 +214,22 @@ void Stage::DrawFloor(const FloorData& floor,int& floorIndex)
     }
 }
 
-void Stage::DrawCell(const FloorData& floor, int x, int z,int& floorIndex)
+void Stage::DrawCell(const FloorData& floor, int x, int z, int& floorIndex)
 {
     const int tile = floor.map[z][x];
     switch (tile)
     {
     case WALL:
-        DrawCellBlock(floor, x, z,tile, floorIndex);
+        DrawCellBlock(floor, x, z, tile, floorIndex);
         break;
     case STAIR_LANDING_NUMBER:
-        DrawCellBlock(floor, x, z,tile, floorIndex);
+        DrawCellBlock(floor, x, z, tile, floorIndex);
         break;
     case CAN_WALKABLE:
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
-	case STAIR_ENTER_NUMBER:
+    case STAIR_ENTER_NUMBER:
         DrawCellBlock(floor, x, z, tile, floorIndex);
         break;
     case static_cast<int>(GoalType::TeacherRoom):
@@ -238,44 +241,56 @@ void Stage::DrawCell(const FloorData& floor, int x, int z,int& floorIndex)
     }
 }
 
-void Stage::DrawCellBlock(const FloorData& floor, int x, int z,const int& Cell,int& floorIndex)
+void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
+    const int& Cell, int& floorIndex)
 {
     VECTOR3 minPos = PositionOptimizer(x, z, floor);
-    float boxHeight =BOX_HEIGHT;
-    unsigned int Color = GetColor(255, 255, 255);
+    float boxHeight = BOX_HEIGHT;
+    unsigned int color = GetColor(255, 255, 255);
+
     switch (Cell)
     {
-    case STAIR_LANDING_NUMBER:
-        minPos.y += BOX_HEIGHT * 0.5f;
-        Color = GetColor(255, 255, 255);
-        break;
     case CAN_WALKABLE:
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
     case STAIR_ENTER_NUMBER:
-        minPos.y -= BOX_HEIGHT * 0.5;
-        boxHeight = BOX_HEIGHT * 0.5;
-        Color = GetColor(255, 255, 0);
+        DrawFloorTile(GetCellCenter(x, z, floor), floor.height);
+        return;
+
+    case STAIR_LANDING_NUMBER:
+        minPos.y += BOX_HEIGHT * 0.5f;
         break;
+
     case WALL:
+        
         minPos.y = floor.height;
+        color = GetColor(80, 80, 80);
+
         if (floorIndex + 1 < static_cast<int>(floors_.size()))
         {
             boxHeight = floors_[floorIndex + 1].height - floor.height;
         }
+        else if (floorIndex > 0)
+        {
+            boxHeight = floor.height - floors_[floorIndex - 1].height;
+        }
         else
         {
-            // 最上階は、階間の高さが一定なら直下の階との差を使う
-            boxHeight = floorIndex > 0
-                ? floor.height - floors_[floorIndex - 1].height
-                : BOX_SIZE; // 1階だけのマップでは1マス分の高さ
+            boxHeight = BOX_SIZE;
         }
-        Color = GetColor(80, 80, 80);
+
+        SetUseLighting(FALSE);
+        break;
     }
-    const VECTOR3 maxPos = { minPos.x + BOX_SIZE, minPos.y +boxHeight, minPos.z + BOX_SIZE };
-    SetUseLighting(FALSE);
-    DrawCube3D(minPos, maxPos, Color, Color, TRUE);
+
+    const VECTOR3 maxPos = {
+        minPos.x + BOX_SIZE,
+        minPos.y + boxHeight,
+        minPos.z + BOX_SIZE
+    };
+
+    DrawCube3D(minPos, maxPos, color, color, TRUE);
     SetUseLighting(TRUE);
 }
 
@@ -363,6 +378,38 @@ void Stage::DrawStairLanding()
     }
 }
 
+void Stage::DrawFloorTile(const VECTOR3& center, float floorY)
+{
+    const float half = BOX_SIZE * 0.5f;
+    const float left = center.x - half;
+    const float right = center.x + half;
+    const float back = center.z + half;
+    const float front = center.z - half;
+
+    auto makeVertex = [floorY](float x, float z, float u, float v)
+        {
+            VERTEX3D vertex{};
+            vertex.pos = VGet(x, floorY, z);
+            vertex.norm = VGet(0.0f, 1.0f, 0.0f);
+            vertex.dif = GetColorU8(255, 255, 255, 255);
+            vertex.u = u;
+            vertex.v = v;
+            return vertex;
+        };
+
+    const auto leftBack = makeVertex(left, back, 0.0f, 0.0f);
+    const auto rightBack = makeVertex(right, back, 1.0f, 0.0f);
+    const auto leftFront = makeVertex(left, front, 0.0f, 1.0f);
+    const auto rightFront = makeVertex(right, front, 1.0f, 1.0f);
+
+    VERTEX3D vertices[6] = {
+        leftBack,  rightBack, leftFront,
+        leftFront, rightBack, rightFront
+    };
+
+    DrawPolygon3D(vertices, 2, floortile_, FALSE);
+}
+
 // ------------------------------------------------------------
 // 階段データの収集
 // ------------------------------------------------------------
@@ -396,7 +443,7 @@ bool Stage::HasTile(const FloorData& floor, const MapCell& cell, int tile)const
 bool Stage::FindAdjacentTile(const FloorData& floor, const MapCell& origin, int tile,
     const std::vector<MapCell>& directions, MapCell& result)const
 {
-    
+
     for (const auto& direction : directions)
     {
         const MapCell next = { origin.x + direction.x, origin.z + direction.z };
@@ -404,7 +451,7 @@ bool Stage::FindAdjacentTile(const FloorData& floor, const MapCell& origin, int 
         {
             continue;
         }
-        
+
         result = next;
         return true;
     }
@@ -446,14 +493,14 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
     MapCell Upper;
     StairData stair{};
     StairData SecondStair{};
-	stair.type = StairType::PassLanding;
+    stair.type = StairType::PassLanding;
     if (!FindAdjacentTile(floor, start, STAIR_LANDING_NUMBER, directions, landing))
     {
         if (!FindAdjacentTile(floor, start, STAIR_UP_NUMBER, directions, Upper))
         {
             return;
         }
-		stair.type = StairType::Direct;
+        stair.type = StairType::Direct;
     }
     switch (stair.type)
     {
@@ -469,7 +516,7 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
         stairs.push_back(stair);
         break;
     case StairType::Direct:
-        
+
         stair.reachesUpper = false;
         stair.startPos = GetCellCenter(start.x, start.z, floor);
         stair.upDir = VGet(Upper.x - start.x, 0, start.z - Upper.z);
@@ -551,16 +598,16 @@ void Stage::RegisterLandings(const FloorData& floor, const std::vector<MapCell>&
 }
 
 void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell>& cells,
-    float stairHeight, int lowFloorIndex, int upFloorIndex,const bool&Direct)
+    float stairHeight, int lowFloorIndex, int upFloorIndex, const bool& Direct)
 {
     StairData stair{};
     MapCell upperCell;
 
-   
+
     for (const auto& cell : cells)
     {
-       
-        if (!FindAdjacentTile(floor, cell, STAIR_UP_NUMBER,directions,
+
+        if (!FindAdjacentTile(floor, cell, STAIR_UP_NUMBER, directions,
             upperCell))
         {
             continue;
@@ -574,7 +621,7 @@ void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell
         stair.width = BOX_SIZE;
         stair.lowFloorIndex = lowFloorIndex;
         stair.upFloorIndex = upFloorIndex;
-		stair.type = StairType::PassLanding;
+        stair.type = StairType::PassLanding;
         stairs.push_back(stair);
         return;
     }
@@ -593,7 +640,7 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
     }
     const auto& floor = floors_[floorIndex];
     int tile = floor.map[z][x];
-    
+
     if (!CanUseStair)
     {
         if (floorIndex != 0) {
@@ -610,8 +657,8 @@ bool Stage::IsWalkable(const int& x, const int& z, const int& floorIndex, const 
                 tile != STAIR_UP_NUMBER;
         }
     }
-   
-    return tile != WALL&& tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER&&tile!=DOWN_STAIR_NUMBER;
+
+    return tile != WALL && tile != STAIR_LANDING_NUMBER && tile != STAIR_UP_NUMBER && tile != DOWN_STAIR_NUMBER;
 }
 
 
@@ -631,9 +678,9 @@ bool Stage::IsOnMap(const int& x, const int& y, const int& floorIndex)const
 
 VECTOR3 Stage::PositionOptimizer(const int& x, const int& z, const FloorData& floor)const
 {
-	//共通の原点を基準にして、マップの左下を原点とする座標系に変換する
+    //共通の原点を基準にして、マップの左下を原点とする座標系に変換する
     float worldX = StartX + x * BOX_SIZE;
-	//一番大きいマップのz座標を基準にして、マップの上方向を正のz軸とする座標系に変換する
+    //一番大きいマップのz座標を基準にして、マップの上方向を正のz軸とする座標系に変換する
     float worldZ = BOX_SIZE * maxRows - BOX_SIZE * z;
     return VGet(worldX, floor.height, worldZ);
 }
@@ -706,12 +753,12 @@ void Stage::UpdateGuide(const VECTOR3& playerPos, const int& floorIndex)
         return;
     }
 
-    guideRoute_ = guide_->Navigation(currentGoal_, playerPos, floorIndex, true,true);
+    guideRoute_ = guide_->Navigation(currentGoal_, playerPos, floorIndex, true, true);
 }
 
 
-void Stage::Collision(const VECTOR3& pos, VECTOR3& dir, float& height,const float&radius ,int& floorIndex)
+void Stage::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex)
 {
-    collision_->Collision(pos, dir, height, radius,floorIndex);
+    collision_->Collision(pos, dir, height, radius, floorIndex);
 }
 

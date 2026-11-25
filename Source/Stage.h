@@ -93,7 +93,7 @@ private:
     void DrawGuide();
     void DrawStairs();
     void DrawStairLanding();
-   
+    void DrawFloorTile(const VECTOR3& center, float floorY);
     // 階段データの収集（開始マス → 踊り場 → 上段）
     void CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor,
         const int& lowFloorIndex, const int& upFloorIndex);
@@ -127,4 +127,6 @@ private:
 	StageCollision* collision_;
     float StartX;
     float maxRows;
+
+    int floortile_;
 };
