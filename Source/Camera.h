@@ -11,6 +11,7 @@ public:
 	Camera();
 	void Update()override;
 private:
+	float CameraLerp(float start, float end, float t);
 	VECTOR3 pos_;
 	VECTOR3 target_;
 	VECTOR3 offset_;
@@ -18,4 +19,5 @@ private:
 	StageCollision* collision_;
 	Stage* stage_;
 	float currentRate_ = 0.0f;
+
 };

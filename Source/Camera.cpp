@@ -7,14 +7,19 @@ namespace {
     const float ABS_CAMERA = 5.0f;
 	const float TARGET_CAMERA_SPEED = 0.01f;
     const int CHECK_COUNT = 100;
-    const float CAMERA_RADIUS = 30.0f;
+    const float CAMERA_RADIUS = 10.0f;
     const float CAMERA_SPACE = 40.0f;
+    const float CAMERA_MAX_Y = 160.0f;
 }
 Camera::Camera()
 {
     player_ = nullptr;
     stage_ = nullptr;
     collision_ = nullptr;
+    currentRate_ = 1.0f;
+}
+float Camera::CameraLerp(float start, float end, float t) {
+    return start + (end - start) * t;
 }
 
 void Camera::Update()
@@ -61,30 +66,24 @@ void Camera::Update()
             break;
         }
     }
-    //距離を縮める
-    if (targetRate < currentRate_)
-    {
-        currentRate_ = targetRate;
-    }
-    //ゆっくりと離れる
-    else
-    {
-        currentRate_ += (targetRate - currentRate_) * 0.1f;
-    }
+   
 
     //壁の境界線間際でカメラが止まるので少し余裕を持たせる
     //プレイヤーが壁際まで来たらoffsetのｙ座標だけ少しだけ足す
     float Space=std::fabs(PLAYER_TO_CAMERA.z)*targetRate;//余裕があるスペース
     float rate = (Space -CAMERA_SPACE) / (std::fabs(PLAYER_TO_CAMERA.z)-CAMERA_SPACE);//これが割合
     rate = std::clamp(rate,0.0f,1.0f);
-    if (rate < targetRate)
-    {
-        offset.y = offset.y + offset.y * currentRate_;
-    }
-    else {
-        offset = VScale(offset, currentRate_);
-    }
+    //距離を縮めるかゆっくりと離れるか
+    const float followRate = (rate < currentRate_) ? 0.35f : 0.1f;
+    currentRate_ = CameraLerp(currentRate_, rate, followRate);
+    currentRate_ = (std::min)(currentRate_, targetRate);
+    offset.x *= currentRate_;
+    offset.z *= currentRate_;
+    offset.y = CameraLerp(PLAYER_TO_CAMERA.y,CAMERA_MAX_Y,currentRate_);
     cameraPos = VAdd(playerPos, offset);
-    SetCameraPositionAndTarget_UpVecY(
-        cameraPos,playerPos);
+    // ローカルの +Z がプレイヤーの正面。10.0f は注視点を前にずらす最大距離
+    VECTOR3 forward = VTransform(VGet(0.0f, 0.0f, 1.0f), rotation);
+    float lookAhead = 10.0f * (1.0f - currentRate_);
+    VECTOR3 targetPos = VAdd(playerPos, VScale(forward, lookAhead));
+    SetCameraPositionAndTarget_UpVecY(cameraPos, targetPos);
 }
