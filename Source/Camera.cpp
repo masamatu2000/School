@@ -9,7 +9,7 @@ namespace {
     const int CHECK_COUNT = 100;
     const float CAMERA_RADIUS = 10.0f;
     const float CAMERA_SPACE = 40.0f;
-    const float CAMERA_MAX_Y = 200.0f;
+    const float CAMERA_MAX_Y = 180.0f;
 }
 Camera::Camera()
 {
@@ -17,6 +17,8 @@ Camera::Camera()
     stage_ = nullptr;
     collision_ = nullptr;
     currentRate_ = 1.0f;// currentRate_ が 0 なら壁際の高さ、1 なら通常の高さ
+    previousHeight_ = PLAYER_TO_CAMERA.y;
+    targetHeight_ = PLAYER_TO_CAMERA.y;
 }
 float Camera::CameraLerp(float start, float end, float t) {
     return start + (end - start) * t;
@@ -79,7 +81,9 @@ void Camera::Update()
     currentRate_ = (std::min)(currentRate_, targetRate);
     offset.x *= currentRate_;
     offset.z *= currentRate_;
-    offset.y = CameraLerp(CAMERA_MAX_Y,PLAYER_TO_CAMERA.y,currentRate_);
+	targetHeight_ = CameraLerp(CAMERA_MAX_Y, PLAYER_TO_CAMERA.y, currentRate_);//目標の高さ
+    previousHeight_ = CameraLerp(previousHeight_, targetHeight_, followRate);//目標の高さまで補間する
+	offset.y = previousHeight_;
     cameraPos = VAdd(playerPos, offset);
     VECTOR3 forward = VTransform(VGet(0.0f, 0.0f, 1.0f), rotation);
     float lookAhead = 20.0f * (1.0f - currentRate_);

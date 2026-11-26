@@ -12,10 +12,11 @@ public:
 	void Draw() override;
 	bool IsDashing(){ return IsDashed_; }
 	bool DidArrivalGoal() { return IsGoal_; }
-
+	void DrawSpeedLines();
 private:
 	bool IsDashed_;
 	bool IsGoal_;
 	Stage* stage_;
 	bool canUseLanding_;
+	int SpeedLineImage_;
 };

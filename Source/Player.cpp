@@ -1,4 +1,5 @@
 #include "Player.h"
+#include"Screen.h"
 namespace {
 	const float NORMAL_SPEED = 1.0f;
 	const float DASH_SPEED = 2.0f;
@@ -21,6 +22,7 @@ Player::Player(const VECTOR3& pos,const int&floorIndex)
 	currentFloor_ = floorIndex;
 	canUseLanding_ = false;
 	radius_ = PLAYER_RADIUS;
+	SpeedLineImage_ = LoadGraph("Assets/Model/SpeedLines.png");
 }
 
 Player::~Player()
@@ -99,4 +101,13 @@ void Player::Draw()
 
 	DrawCapsule3D(Bottom, Top, PLAYER_RADIUS, 16, GetColor(255, 255, 0), GetColor(255, 255, 255), TRUE);
 	DrawLine3D(pos_, forwardEnd, GetColor(255, 0, 0));
+
+}
+
+void Player::DrawSpeedLines()
+{
+	if (!IsDashed_)
+		return;
+	DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT,SpeedLineImage_, true);
+	
 }

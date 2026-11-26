@@ -2,6 +2,7 @@
 #include"Enemy.h"
 #include"Stage.h"
 #include"Camera.h"
+#include"Screen.h"
 namespace {
 	const int START_WAIT_TIME = 5*60;
 	const int START_TIME =START_WAIT_TIME+ 2 * 60;
@@ -9,7 +10,7 @@ namespace {
 	const int END_TIME = 5*60;
 	const int PENALTY_TIME = 20 * 60;
 	const int PENALTY_INVALID = 3 * 60;
-	
+	const int DRAW_RED_EFFECT_TIMER = 3 * 60;
 }
 PlayScene::PlayScene()
 {
@@ -19,7 +20,11 @@ PlayScene::PlayScene()
 	ps_ = PlayState::READY;
 	timer_ = 0;
 	invalidtimer_ = 0;
-	
+	IsPlayerWatched_ = false;
+	IsPlayerGetAngry_ = false;
+	RedEffectImage_ = LoadGraph("Assets/Model/Red.png");
+	AttentionImage_ = LoadGraph("Assets/Model/Attention.png");
+	RedEffectCounter_ = 0;
 }
 
 PlayScene::~PlayScene()
@@ -69,15 +74,24 @@ void PlayScene::Update()
 		else {
 			stage_ = FindGameObject<Stage>();
 		}
+		IsPlayerWatched_ = false;
 		std::list enemies = FindGameObjects<Enemy>();
-		for (auto& em : enemies) {
-			if (em->DidFindPlayerRunning()&&invalidtimer_>PENALTY_INVALID) {
+		for (auto& em : enemies) 
+		{
+			if (em->DidFindPlayerRunning()&&invalidtimer_>PENALTY_INVALID) 
+			{
+				IsPlayerGetAngry_ = true;
 				timer_ += PENALTY_TIME;
 				invalidtimer_ = 0;
+			}
+			if (em->GetState() == EnemyState::Attention)
+			{
+				IsPlayerWatched_ = true;
 			}
 		}
 		timer_++;
 		invalidtimer_++;
+		
 		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER)
 		{
 			player_->SetActive(false);
@@ -125,6 +139,24 @@ void PlayScene::Draw()
 		break;
 	case PlayState::PLAY:
 		DrawFormatString(400, 0,GetColor(255, 255, 0),"残り時間%d:%d",remainingSeconds/60,remainingSeconds%60);
+		if (IsPlayerWatched_)
+		{
+			DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, AttentionImage_, true);
+		}
+		if(IsPlayerGetAngry_)
+		{
+			DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, RedEffectImage_, true);
+			RedEffectCounter_++;
+			if (RedEffectCounter_>= DRAW_RED_EFFECT_TIMER)
+			{
+				RedEffectCounter_ = 0;
+				IsPlayerGetAngry_ = false;
+			}
+		}
+		if (player_)
+		{
+			player_->DrawSpeedLines();
+		}
 		break;
 	case PlayState::END:
 		DrawString(400, 0, "終了！！", GetColor(255, 255, 0));

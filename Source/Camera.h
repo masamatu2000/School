@@ -19,5 +19,6 @@ private:
 	StageCollision* collision_;
 	Stage* stage_;
 	float currentRate_ = 0.0f;
-
+	float previousHeight_;
+	float targetHeight_;
 };

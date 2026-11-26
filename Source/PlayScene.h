@@ -27,4 +27,9 @@ private:
 	int timer_;
 	int invalidtimer_;
 	std::vector<VECTOR3>GoalPoint_;
+	bool IsPlayerWatched_;
+	bool IsPlayerGetAngry_;
+	int RedEffectImage_;
+	int AttentionImage_;
+	int RedEffectCounter_;
 };
