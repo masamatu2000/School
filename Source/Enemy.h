@@ -42,4 +42,5 @@ private:
 	Stage* stage_ = nullptr;
 	bool FindPlayerRun;
 	bool CanUseStair_;
+	VECTOR3 forward;
 };

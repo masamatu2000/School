@@ -21,7 +21,6 @@ namespace {
 Stage::Stage()
 {
     currentGoalFloorIndex_ = -1;
-    mapData_.clear();
     PatorolPoint_.clear();
     openList_.clear();
     goalPoint_.clear();

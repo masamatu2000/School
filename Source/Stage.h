@@ -74,6 +74,7 @@ public:
         const std::vector<MapCell>& directions) const;
     // フロア・階段
     std::vector<FloorData> floors_;
+    int GetMapNumber(const int& x, const int& z, const int& currentfloor) { return floors_[currentfloor].map[z][x]; }
 private:
     // 初期化・読み込み
     void LoadFloors();
@@ -118,7 +119,7 @@ private:
     std::vector<VECTOR3> guideRoute_;
 
     // 既存コードとの互換性のため、元のメンバーも維持する。
-    std::vector<std::vector<int>> mapData_;
+   // std::vector<std::vector<int>> mapData_;
     std::vector<VECTOR3> PatorolPoint_;
     std::vector<VECTOR3> goalPoint_;
     
