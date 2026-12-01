@@ -138,9 +138,48 @@ void Enemy::Draw()
 			forward,
 			Left
 		);
-		RightSight = VScale(RightSight, CAN_FIND_PLAYER_DIS);
-		LeftSight = VScale(LeftSight, CAN_FIND_PLAYER_DIS);
-		DrawTriangle3D(pos_, pos_ + RightSight, pos_ + LeftSight, GetColor(255, 0, 0), TRUE);
+		//壁があるかチェック
+		bool IsBlockedRight = false;
+		bool IsBlockedLeft = false;
+		VECTOR3 checkPos;
+		VECTOR3 rightEnd = VScale(RightSight,CAN_FIND_PLAYER_DIS)+pos_;
+		VECTOR3 leftEnd = VScale(LeftSight,CAN_FIND_PLAYER_DIS)+pos_;
+		for (int j = 1;j <=CAN_FIND_PLAYER_DIS;j++)
+		{
+		
+			if (!IsBlockedRight) {
+				int rx = 0, rz = 0;
+				checkPos = VAdd(pos_,VScale(RightSight, j));
+				stage_->PosToMap(checkPos, rx, rz, currentFloor_);
+				if (!stage_->IsOnMap(rx,rz,currentFloor_)||stage_->GetMapNumber(rx, rz, currentFloor_) == WALL)
+				{
+					checkPos = VAdd(pos_, VScale(RightSight, j-1));
+					rightEnd = checkPos;
+					IsBlockedRight = true;
+				}
+				checkPos = VZero;
+			}
+			if (!IsBlockedLeft)
+			{
+				int lx = 0, lz = 0;
+
+				checkPos = VAdd(pos_,VScale(LeftSight, j));
+				stage_->PosToMap(checkPos, lx, lz, currentFloor_);
+				if (!stage_->IsOnMap(lx, lz, currentFloor_) || stage_->GetMapNumber(lx, lz, currentFloor_) == WALL)
+				{
+					checkPos = VAdd(pos_,VScale(LeftSight, j-1));
+					leftEnd = checkPos;
+					IsBlockedLeft = true;
+				}
+				checkPos = VZero;
+			}
+			if (IsBlockedRight && IsBlockedLeft)
+			{
+				break;
+			}
+		}
+		
+		DrawTriangle3D(pos_, rightEnd, leftEnd, GetColor(255, 0, 0), TRUE);
 		currentAngle += PerAngle;
 	}
 }
