@@ -26,6 +26,13 @@ using namespace STAGE_DATA;
 float Lerp(float start, float end, float t) {
 	return start + (end - start) * t;
 }
+VECTOR3 Lerp(const VECTOR3& start, const VECTOR3& end, float t) {
+	return VECTOR3{
+		Lerp(start.x, end.x, t),
+		Lerp(start.y, end.y, t),
+		Lerp(start.z, end.z, t)
+	};
+}
 /// <summary>
 /// 角度を適正化
 /// </summary>
@@ -351,7 +358,19 @@ void Enemy::DrawAngryGauge()
 	VECTOR3 topRight = VAdd(center, VAdd(up, right));
 	VECTOR3 bottomRight = VSub(VAdd(center, right), up);//center+right-up
 	// 右側のX座標を怒りゲージの割合に応じて補間
-	//Lerp(bottomRight.x, Discoveredamount_, );
-	DrawTriangle3D(topLeft, topRight, bottomLeft,GetColor(255,0,0),TRUE);
-	DrawTriangle3D(bottomLeft, topRight, bottomRight,GetColor(255,255,255),TRUE);
+	float gaugeWidth = RADIUS * 10.0f * Discoveredamount_;
+	if (Discoveredamount_ <= 0)
+	{
+		gaugeWidth = RADIUS * 10.0f * 0.01f;
+	}
+	topRight = Lerp(topLeft, topRight, Discoveredamount_);
+	bottomRight = Lerp(bottomLeft, bottomRight, Discoveredamount_);
+	VECTOR3 gaugeTopRight = VAdd(topLeft, VScale(right,gaugeWidth));
+	VECTOR3 gaugeBottomRight = VAdd(bottomLeft, VScale(right, gaugeWidth));
+	//黒色ゲージ表示
+	DrawTriangle3D(bottomLeft, gaugeTopRight, gaugeBottomRight, GetColor(0, 0, 0), TRUE);
+	DrawTriangle3D(bottomLeft, topLeft, gaugeTopRight, GetColor(0, 0, 0), TRUE);
+	//赤色ゲージ表示
+	DrawTriangle3D(bottomLeft, topLeft,topRight, GetColor(255, 0, 0), TRUE);
+	DrawTriangle3D(bottomLeft, topRight, bottomRight, GetColor(255, 0, 0), TRUE);
 }
