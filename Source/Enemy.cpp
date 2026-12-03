@@ -346,7 +346,7 @@ void Enemy::DrawAngryGauge()
 	//怒りゲージの描画(ビルボード)
 	VECTOR3 toCamera = VSub(camera_->GetPosition(), pos_);
 	VECTOR3 up = VGet(0.0f, 1.0f, 0.0f);
-	VECTOR3 right = VCross(up, toCamera.Normalize());// カメラの方向に垂直な右方向ベクトルを計算
+	VECTOR3 right = VCross(toCamera.Normalize(), up);// カメラの方向に垂直な右方向ベクトルを計算
 	right = right.Normalize();// 正規化して長さを1にする
 	up = VCross(toCamera.Normalize(), right);// カメラの方向に垂直な上方向ベクトルを計算
 	VECTOR3 center = VAdd(pos_, VGet(0.0f, 70.0f, 0.0f));
@@ -358,19 +358,12 @@ void Enemy::DrawAngryGauge()
 	VECTOR3 topRight = VAdd(center, VAdd(up, right));
 	VECTOR3 bottomRight = VSub(VAdd(center, right), up);//center+right-up
 	// 右側のX座標を怒りゲージの割合に応じて補間
-	float gaugeWidth = RADIUS * 10.0f * Discoveredamount_;
-	if (Discoveredamount_ <= 0)
-	{
-		gaugeWidth = RADIUS * 10.0f * 0.01f;
-	}
-	topRight = Lerp(topLeft, topRight, Discoveredamount_);
-	bottomRight = Lerp(bottomLeft, bottomRight, Discoveredamount_);
-	VECTOR3 gaugeTopRight = VAdd(topLeft, VScale(right,gaugeWidth));
-	VECTOR3 gaugeBottomRight = VAdd(bottomLeft, VScale(right, gaugeWidth));
+	VECTOR3 gaugeTopRight = Lerp(topLeft, topRight, Discoveredamount_);
+	VECTOR3 gaugeBottomRight = Lerp(bottomLeft, bottomRight, Discoveredamount_);
 	//黒色ゲージ表示
-	DrawTriangle3D(bottomLeft, gaugeTopRight, gaugeBottomRight, GetColor(0, 0, 0), TRUE);
-	DrawTriangle3D(bottomLeft, topLeft, gaugeTopRight, GetColor(0, 0, 0), TRUE);
+	DrawTriangle3D(topLeft, topRight, bottomLeft, GetColor(0, 0, 0), TRUE);
+	DrawTriangle3D(bottomLeft, topRight, bottomRight, GetColor(0, 0, 0), TRUE);
 	//赤色ゲージ表示
-	DrawTriangle3D(bottomLeft, topLeft,topRight, GetColor(255, 0, 0), TRUE);
-	DrawTriangle3D(bottomLeft, topRight, bottomRight, GetColor(255, 0, 0), TRUE);
+	DrawTriangle3D(topLeft, gaugeTopRight,bottomLeft, GetColor(255, 0, 0), TRUE);
+	DrawTriangle3D(bottomLeft, gaugeTopRight, gaugeBottomRight, GetColor(255, 0, 0), TRUE);
 }
