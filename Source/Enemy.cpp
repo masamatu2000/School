@@ -1,6 +1,7 @@
 #include "Enemy.h"
 #include"Player.h"
 #include"Stage.h"
+#include"Camera.h"
 namespace {
 	const float WAIT_TIMER = 180.0f;
 	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
@@ -11,6 +12,8 @@ namespace {
 	const int CHECK_COUNT = 20;
 	const float SIGHT_ANGLE = 60;
 	const int TRIANGLE_FAN_NUM = 20;
+	const float ANGRY_GAUGE_INCREASE = 0.01f;
+	const float RADIUS = 10.0f;
 }
 using namespace STAGE_DATA;
 /// <summary>
@@ -49,7 +52,7 @@ Enemy::Enemy(const VECTOR3& pos, const int& floorIndex,const bool& CanUseStair)
 	patrolPoints_.clear();
 	stage_ = FindGameObject<Stage>();
 	player_ = FindGameObject<Player>();
-
+	camera_ = FindGameObject<Camera>();
 	// 以下、既存の状態やタイマーの初期化
 	state_ = EnemyState::Patrol;
 	patrolState_ = PatrolState::Moving;
@@ -58,6 +61,7 @@ Enemy::Enemy(const VECTOR3& pos, const int& floorIndex,const bool& CanUseStair)
 	angleY_ = 0.0f;
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
+	Discoveredamount_ = 0.0f;
 	FindPlayerRun = false;
 }
 
@@ -78,6 +82,10 @@ void Enemy::Update()
 	if (stage_ == nullptr)
 	{
 		stage_ = FindGameObject<Stage>();
+	}
+	if(camera_==nullptr)
+	{
+		camera_ = FindGameObject<Camera>();
 	}
 	switch (state_)
 	{
@@ -104,6 +112,11 @@ void Enemy::Update()
 
 void Enemy::Draw()
 {
+	if (!camera_)
+	{
+		camera_ = FindGameObject<Camera>();
+		return;
+	}
 	MATRIX transform = MGetTranslate(pos_);
 	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
 	MATRIX world = MMult(rotation, transform);
@@ -118,7 +131,7 @@ void Enemy::Draw()
 	);
 	VECTOR3 forwardEnd = VAdd(pos_, VScale(forward, 40.0f));
 
-	DrawCapsule3D(Bottom, Top, 10.0f, 16, GetColor(255, 0, 0), GetColor(255, 255, 255), TRUE);
+	DrawCapsule3D(Bottom, Top, RADIUS, 16, GetColor(255, 0, 0), GetColor(255, 255, 255), TRUE);
 	DrawLine3D(pos_, forwardEnd, GetColor(255, 0, 0));
 
 	//視野角表示
@@ -182,6 +195,8 @@ void Enemy::Draw()
 		DrawTriangle3D(pos_, rightEnd, leftEnd, GetColor(255, 0, 0), TRUE);
 		currentAngle += PerAngle;
 	}
+	DrawAngryGauge();
+	
 }
 
 void Enemy::UpdatePatrol()
@@ -288,7 +303,13 @@ void Enemy::UpdateAttention()
 	}
 	if (player_->IsDashing())
 	{
-		FindPlayerRun = true;
+		// プレイヤーがダッシュ中なら怒りゲージを増加させる
+		Discoveredamount_ += ANGRY_GAUGE_INCREASE;
+		Discoveredamount_ = Lerp(Discoveredamount_, 1.0f, 0.1f);
+		if (Discoveredamount_ >= 1.0f) {
+			FindPlayerRun = true;
+			Discoveredamount_ = 0.0f;
+		}
 	}
 	float angleRad = atan2f(toplayer.x, toplayer.z);
 	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
@@ -298,13 +319,39 @@ void Enemy::UpdateAttention()
 
 void Enemy::UpdateReturning()
 {
+	
+
 }
 
 void Enemy::UpdateAngry()
 {
+	
+
 }
 
 bool Enemy::MoveTo(const VECTOR& targetPos)
 {
 	return false;
+}
+
+void Enemy::DrawAngryGauge()
+{
+	//怒りゲージの描画(ビルボード)
+	VECTOR3 toCamera = VSub(camera_->GetPosition(), pos_);
+	VECTOR3 up = VGet(0.0f, 1.0f, 0.0f);
+	VECTOR3 right = VCross(up, toCamera.Normalize());// カメラの方向に垂直な右方向ベクトルを計算
+	right = right.Normalize();// 正規化して長さを1にする
+	up = VCross(toCamera.Normalize(), right);// カメラの方向に垂直な上方向ベクトルを計算
+	VECTOR3 center = VAdd(pos_, VGet(0.0f, 70.0f, 0.0f));
+	right = VScale(right, RADIUS*5);// 右方向ベクトルを半径分スケーリング
+	up = VScale(up, 10.0f);// 上方向ベクトルを高さ分スケーリング
+	VECTOR3 topLeft = VAdd(center, VAdd(up, VScale(right, -1.0f)));
+	VECTOR3 bottomLeft = VSub(VSub(center, right), up);//center-right-up
+	//右側は動かす
+	VECTOR3 topRight = VAdd(center, VAdd(up, right));
+	VECTOR3 bottomRight = VSub(VAdd(center, right), up);//center+right-up
+	// 右側のX座標を怒りゲージの割合に応じて補間
+	//Lerp(bottomRight.x, Discoveredamount_, );
+	DrawTriangle3D(topLeft, topRight, bottomLeft,GetColor(255,0,0),TRUE);
+	DrawTriangle3D(bottomLeft, topRight, bottomRight,GetColor(255,255,255),TRUE);
 }

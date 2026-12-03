@@ -10,6 +10,7 @@ class Camera :public GameObject{
 public:
 	Camera();
 	void Update()override;
+	VECTOR3 GetPosition() { return pos_; }
 private:
 	float CameraLerp(float start, float end, float t);
 	VECTOR3 pos_;

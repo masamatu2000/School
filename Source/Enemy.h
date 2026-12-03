@@ -16,6 +16,7 @@ enum class PatrolState
 };
 class Player;
 class Stage;
+class Camera;
 class Enemy :public Character {
 public:
 	Enemy(const VECTOR3&pos,const int&currentIndex,const bool& CanUseStair);
@@ -30,7 +31,7 @@ private:
 	void UpdateReturning();              // 復帰処理
 	void UpdateAngry();
 	bool MoveTo(const VECTOR& targetPos); // 目的地へ移動
-
+	void DrawAngryGauge();
 private:
 	float targetAngleY_;//目標の回転角度
 	EnemyState state_;
@@ -43,4 +44,6 @@ private:
 	bool FindPlayerRun;
 	bool CanUseStair_;
 	VECTOR3 forward;
+	float Discoveredamount_;
+	Camera* camera_ =nullptr;
 };

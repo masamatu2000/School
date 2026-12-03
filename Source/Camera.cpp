@@ -93,4 +93,5 @@ void Camera::Update()
     }
     VECTOR3 targetPos = VAdd(playerPos, VScale(forward, lookAhead));
     SetCameraPositionAndTarget_UpVecY(cameraPos, targetPos);
+	pos_ = cameraPos;
 }
