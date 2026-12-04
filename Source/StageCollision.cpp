@@ -33,11 +33,12 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
     // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
     for (const auto& stair : stage_.stairs)
     {
-
-        if (TryGetStairHeight(nextPos, stair, height))
-        {
-			onStair_ = true;
-            return;
+        if (stair.lowFloorIndex == floorIndex) {
+            if (TryGetStairHeight(nextPos, stair, height))
+            {
+                onStair_ = true;
+                return;
+            }
         }
     }
     if (TryGetLandingHeight(nextPos, height))

@@ -80,7 +80,7 @@ void Player::Update()
 	);
 	pos_ = VAdd(pos_, dir_);
 	pos_.y = groundHeight;
-	stage_->Navigation(pos_, currentFloor_, true);
+	stage_->Navigation(pos_, currentFloor_, true,true);
 }
 
 void Player::Draw()
