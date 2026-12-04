@@ -5,9 +5,10 @@ namespace {
 	const float NORMAL_SPEED = 1.0f;
 	const float DASH_SPEED = 2.0f;
 	const float GRAVITY = 9.8f/60.0f;
-	const float PLAYER_RADIUS = 10.0f;
+	const float PLAYER_RADIUS = 20.0f;
 	const int CAMERA_SPACE = 10.0f;
 	const float PLAYER_SCALE = 48.3f;
+	const float MODEL_ROTATION_OFFSET = 180.0f;
 }
 Player::Player()
 {
@@ -27,7 +28,12 @@ Player::Player(const VECTOR3& pos,const int&floorIndex)
 	SpeedLineImage_ = LoadGraph("Assets/Model/SpeedLines.png");
 	modelHandle_ = MV1LoadModel("Assets/Model/Students.mv1");
 	assert(modelHandle_!=-1);
-
+	
+	currentAnimIndex_=-1;  // アニメーション番号
+	attachAnimIndex_=-1;   // アタッチ番号
+	animTime_=0;        // 現在の再生時間
+	animTotalTime_=0;   // 総再生時間
+	ChangeAnimation(2);
 }
 
 Player::~Player()
@@ -49,6 +55,7 @@ void Player::Update()
 	}
 	float moveSpeed = NORMAL_SPEED;
 	IsDashed_ = false;
+	
 	if (CheckHitKey(KEY_INPUT_D)) {
 		angleY_ += 1.0f;
 	}
@@ -83,16 +90,28 @@ void Player::Update()
 	stage_->Collision(
 		pos_, dir_, groundHeight,radius_, currentFloor_
 	);
+	if (VSize(dir_) > 0)
+	{
+		if (IsDashed_) {
+			ChangeAnimation(static_cast<int>(PlayerAnimation::Run));
+		}
+		else {
+			ChangeAnimation(static_cast<int>(PlayerAnimation::Walk));
+		}
+	}
+	else {
+		ChangeAnimation(static_cast<int>(PlayerAnimation::Idle));
+	}
 	pos_ = VAdd(pos_, dir_);
 	pos_.y = groundHeight;
 	stage_->Navigation(pos_, currentFloor_, true,true);
-	
+	UpdateAnimation();
 }
 
 void Player::Draw()
 {
-	
 
+	
 	MV1SetScale(modelHandle_, VGet(PLAYER_SCALE, PLAYER_SCALE,PLAYER_SCALE));
 
 	VECTOR3 modelPos = pos_;
@@ -102,7 +121,7 @@ void Player::Draw()
 
 	MV1SetRotationXYZ(
 		modelHandle_,
-		VGet(0.0f, (angleY_ + 180.0f) * DegToRad, 0.0f)
+		VGet(0.0f, (angleY_ + MODEL_ROTATION_OFFSET) * DegToRad, 0.0f)
 	);
 
 	MV1DrawModel(modelHandle_);
@@ -115,4 +134,30 @@ void Player::DrawSpeedLines()
 		return;
 	DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT,SpeedLineImage_, true);
 	
+}
+
+void Player::UpdateAnimation()
+{
+	animTime_++;
+	if (animTime_ > animTotalTime_)
+	{
+		animTime_ = 0;
+	}
+	
+	MV1SetAttachAnimTime(modelHandle_, attachAnimIndex_, animTime_);
+}
+
+void Player::ChangeAnimation(int animIndex)
+{
+	if (currentAnimIndex_== animIndex) {
+		return;
+	}
+	if (attachAnimIndex_ != -1)
+	{
+		MV1DetachAnim(modelHandle_, attachAnimIndex_);
+	}
+	attachAnimIndex_=MV1AttachAnim(modelHandle_, animIndex);
+	currentAnimIndex_ = animIndex;
+	animTime_ = 0;
+	animTotalTime_ = MV1GetAttachAnimTotalTime(modelHandle_,attachAnimIndex_);
 }
