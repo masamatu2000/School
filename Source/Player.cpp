@@ -1,11 +1,13 @@
 #include "Player.h"
 #include"Screen.h"
+#include<cassert>
 namespace {
 	const float NORMAL_SPEED = 1.0f;
 	const float DASH_SPEED = 2.0f;
 	const float GRAVITY = 9.8f/60.0f;
 	const float PLAYER_RADIUS = 10.0f;
 	const int CAMERA_SPACE = 10.0f;
+	const float PLAYER_SCALE = 48.3f;
 }
 Player::Player()
 {
@@ -23,6 +25,9 @@ Player::Player(const VECTOR3& pos,const int&floorIndex)
 	canUseLanding_ = false;
 	radius_ = PLAYER_RADIUS;
 	SpeedLineImage_ = LoadGraph("Assets/Model/SpeedLines.png");
+	modelHandle_ = MV1LoadModel("Assets/Model/Students.mv1");
+	assert(modelHandle_!=-1);
+
 }
 
 Player::~Player()
@@ -81,26 +86,26 @@ void Player::Update()
 	pos_ = VAdd(pos_, dir_);
 	pos_.y = groundHeight;
 	stage_->Navigation(pos_, currentFloor_, true,true);
+	
 }
 
 void Player::Draw()
 {
-	MATRIX rotation = MGetRotY(angleY_ * DegToRad);//y軸回転
-	MATRIX translation = MGetTranslate(pos_);//平行移動
-	MATRIX world = MMult(rotation, translation);//回転→移動
-	VECTOR3 LocalTop = { 0.0f,30.0f,0.0f };
-	VECTOR3 LocalBottom = { 0.0f,-30.0f,0.0f };
-	VECTOR3 Top = VTransform(LocalTop, world);
-	VECTOR3 Bottom = VTransform(LocalBottom, world);
-	// 回転後の正面方向
-	VECTOR3 forward = VTransformSR(
-		VGet(0.0f, 0.0f, 1.0f),
-		rotation
-	);
-	VECTOR3 forwardEnd = VAdd(pos_, VScale(forward, 40.0f));
+	
 
-	DrawCapsule3D(Bottom, Top, PLAYER_RADIUS, 16, GetColor(255, 255, 0), GetColor(255, 255, 255), TRUE);
-	DrawLine3D(pos_, forwardEnd, GetColor(255, 0, 0));
+	MV1SetScale(modelHandle_, VGet(PLAYER_SCALE, PLAYER_SCALE,PLAYER_SCALE));
+
+	VECTOR3 modelPos = pos_;
+	
+
+	MV1SetPosition(modelHandle_, modelPos);
+
+	MV1SetRotationXYZ(
+		modelHandle_,
+		VGet(0.0f, (angleY_ + 180.0f) * DegToRad, 0.0f)
+	);
+
+	MV1DrawModel(modelHandle_);
 
 }
 

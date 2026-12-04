@@ -4,17 +4,17 @@
 #include"Camera.h"
 #include"Screen.h"
 namespace {
-	const int START_WAIT_TIME = 5*60;
-	const int START_TIME =START_WAIT_TIME+ 2 * 60;
-	const int PLAY_TIMER = 180*60;
-	const int END_TIME = 5*60;
+	const int START_WAIT_TIME = 5 * 60;
+	const int START_TIME = START_WAIT_TIME + 2 * 60;
+	const int PLAY_TIMER = 180 * 60;
+	const int END_TIME = 5 * 60;
 	const int PENALTY_TIME = 20 * 60;
 	const int PENALTY_INVALID = 3 * 60;
 	const int DRAW_RED_EFFECT_TIMER = 3 * 60;
 }
 PlayScene::PlayScene()
 {
-	stage_=new Stage();
+	stage_ = new Stage();
 	player_ = FindGameObject<Player>();
 	new Camera();
 	ps_ = PlayState::READY;
@@ -33,7 +33,7 @@ PlayScene::~PlayScene()
 
 void PlayScene::Update()
 {
-	VECTOR3 playerPos=VZero;
+	VECTOR3 playerPos = VZero;
 	if (player_ != nullptr) {
 		playerPos = player_->GetPosition();
 	}
@@ -68,30 +68,30 @@ void PlayScene::Update()
 	{
 		if (stage_ != nullptr)
 		{
-			stage_->UpdateGuide(playerPos,player_->GetCurrentFloor());
-			
+			stage_->UpdateGuide(playerPos, player_->GetCurrentFloor());
+
 		}
 		else {
 			stage_ = FindGameObject<Stage>();
 		}
 		IsPlayerWatched_ = false;
 		std::list enemies = FindGameObjects<Enemy>();
-		for (auto& em : enemies) 
+		for (auto& em : enemies)
 		{
-			if (em->DidFindPlayerRunning()&&invalidtimer_>PENALTY_INVALID) 
+			if (em->DidFindPlayerRunning() && invalidtimer_ > PENALTY_INVALID)
 			{
 				IsPlayerGetAngry_ = true;
 				timer_ += PENALTY_TIME;
 				invalidtimer_ = 0;
 			}
-			if (em->GetState() == EnemyState::Attention)
+			else if (em->GetState() == EnemyState::Attention)
 			{
 				IsPlayerWatched_ = true;
 			}
 		}
 		timer_++;
 		invalidtimer_++;
-		
+
 		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER)
 		{
 			player_->SetActive(false);
@@ -101,13 +101,13 @@ void PlayScene::Update()
 			}
 			ps_ = PlayState::END;
 		}
-		
-		if (Input::IsKeyOnTrig(KEY_INPUT_T)) 
+
+		if (Input::IsKeyOnTrig(KEY_INPUT_T))
 		{
 			SceneManager::ChangeScene("TITLE");
 		}
 	}
-		break;
+	break;
 	case PlayState::END:
 		timer_++;
 		if (timer_ >= END_TIME)
@@ -118,46 +118,64 @@ void PlayScene::Update()
 	default:
 		break;
 	}
-	
+
 
 }
 
 void PlayScene::Draw()
 {
 	int remainingSeconds = (PLAY_TIMER - timer_ + 59) / 60;
-	int starttimer = (START_WAIT_TIME - timer_)/60;
+	int starttimer = (START_WAIT_TIME - timer_) / 60;
 	switch (ps_)
 	{
 	case PlayState::READY:
-		DrawString(400,0,"制限時間内に指定された場所へ向かえ！",GetColor(255,255,0));
-		if (timer_<=START_WAIT_TIME) {
-			DrawFormatString(400, 100, GetColor(255, 255, 0), "スタートまで%d", starttimer+1);
+		DrawString(400, 0, "制限時間内に指定された場所へ向かえ！", GetColor(255, 255, 0));
+		if (timer_ <= START_WAIT_TIME) {
+			DrawFormatString(400, 100, GetColor(255, 255, 0), "スタートまで%d", starttimer + 1);
 		}
 		else {
-			DrawString(400, 100,"スタート！", GetColor(255, 255, 0));
+			DrawString(400, 100, "スタート！", GetColor(255, 255, 0));
 		}
 		break;
-	case PlayState::PLAY:
-		DrawFormatString(400, 0,GetColor(255, 255, 0),"残り時間%d:%d",remainingSeconds/60,remainingSeconds%60);
+	case PlayState::PLAY: {
+		DrawFormatString(400, 0, GetColor(255, 255, 0), "残り時間%d:%d", remainingSeconds / 60, remainingSeconds % 60);
+		std::list enemies = FindGameObjects<Enemy>();
+		float maxGauge = 0.0f;
+		bool IsAngry = false;
+		for (const auto& em : enemies)
+		{
+			float tmp = em->GetAngryGauge();
+			if (maxGauge < tmp)
+			{
+				maxGauge = tmp;
+			}
+			if (em->DidFindPlayerRunning())
+			{
+				IsAngry = true;
+			}
+		}
+
 		if (IsPlayerWatched_)
 		{
 			DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, AttentionImage_, true);
 		}
-		if(IsPlayerGetAngry_)
-		{
+		if (IsAngry) {
+			SetDrawBlendMode(DX_BLENDMODE_ALPHA, static_cast<int>(255 * maxGauge));
 			DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, RedEffectImage_, true);
-			RedEffectCounter_++;
-			if (RedEffectCounter_>= DRAW_RED_EFFECT_TIMER)
-			{
-				RedEffectCounter_ = 0;
-				IsPlayerGetAngry_ = false;
-			}
+			SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
 		}
+		/*RedEffectCounter_++;
+		if (RedEffectCounter_ >= DRAW_RED_EFFECT_TIMER)
+		{
+			RedEffectCounter_ = 0;
+			IsPlayerGetAngry_ = false;
+		}*/
 		if (player_)
 		{
 			player_->DrawSpeedLines();
 		}
 		break;
+	}
 	case PlayState::END:
 		DrawString(400, 0, "終了！！", GetColor(255, 255, 0));
 		break;
@@ -166,7 +184,7 @@ void PlayScene::Draw()
 	}
 	DrawString(0, 0, "PLAY SCENE", GetColor(255, 255, 255));
 	DrawString(100, 400, "Push [T]Key To Title", GetColor(255, 255, 255));
-	
+
 }
 
 

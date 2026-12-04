@@ -25,6 +25,7 @@ public:
 	void Draw()override;
 	bool DidFindPlayerRunning() { return FindPlayerRun; }
 	EnemyState GetState() { return state_; }
+	float GetAngryGauge() {return Discoveredamount_;}
 private:
 	void UpdatePatrol();                 // 巡回処理
 	void UpdateAttention();              // プレイヤーへの注目処理

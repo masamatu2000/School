@@ -313,8 +313,8 @@ void Enemy::UpdateAttention()
 		// プレイヤーがダッシュ中なら怒りゲージを増加させる
 		Discoveredamount_ += ANGRY_GAUGE_INCREASE;
 		Discoveredamount_ = Lerp(Discoveredamount_, 1.0f, 0.1f);
+		FindPlayerRun = true;
 		if (Discoveredamount_ >= 1.0f) {
-			FindPlayerRun = true;
 			Discoveredamount_ = 0.0f;
 		}
 	}

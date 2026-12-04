@@ -19,4 +19,5 @@ private:
 	Stage* stage_;
 	bool canUseLanding_;
 	int SpeedLineImage_;
+	int modelHandle_;
 };
