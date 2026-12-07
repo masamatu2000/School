@@ -14,6 +14,9 @@ namespace {
 	const int TRIANGLE_FAN_NUM = 20;
 	const float ANGRY_GAUGE_INCREASE = 0.01f;
 	const float RADIUS = 10.0f;
+	const float ENEMY_SCALE = 48.3f;
+	const float MODEL_ROTATION_OFFSET = 180.0f;
+	const VECTOR3 DRAW_GAUGE_POS = VGet(0.0f, 100.0f, 0.0f);
 }
 using namespace STAGE_DATA;
 /// <summary>
@@ -70,6 +73,9 @@ Enemy::Enemy(const VECTOR3& pos, const int& floorIndex,const bool& CanUseStair)
 	waitTimer_ = 0;
 	Discoveredamount_ = 0.0f;
 	FindPlayerRun = false;
+	hModel_ = MV1LoadModel("Assets/Model/Teacher.mv1");
+	// Enemy のコンストラクタ内。MV1LoadModel の成功確認の直後
+	ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
 }
 
 Enemy::~Enemy()
@@ -100,9 +106,11 @@ void Enemy::Update()
 		break;
 	case EnemyState::Patrol:
 		UpdatePatrol();
+		ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
 		break;
 	case EnemyState::Attention:
 		UpdateAttention();
+		ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
 		break;
 	case EnemyState::Angry:
 		UpdateAngry();
@@ -115,31 +123,29 @@ void Enemy::Update()
 	default:
 		break;
 	}
+	UpdateAnimation();
 }
 
 void Enemy::Draw()
 {
-	if (!camera_)
-	{
-		camera_ = FindGameObject<Camera>();
-		return;
-	}
-	MATRIX transform = MGetTranslate(pos_);
-	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
-	MATRIX world = MMult(rotation, transform);
-	VECTOR3 LocalTop = { 0.0f,30.0f,0.0f };
-	VECTOR3 LocalBottom = { 0.0f,-30.0f,0.0f };
-	VECTOR3 Top = VTransform(LocalTop, world);
-	VECTOR3 Bottom = VTransform(LocalBottom, world);
-	// 回転後の正面方向
-	forward = VTransformSR(
-		VGet(0.0f, 0.0f, 1.0f),
-		rotation
-	);
-	VECTOR3 forwardEnd = VAdd(pos_, VScale(forward, 40.0f));
+	if (!camera_)  return;
+	SetUseLighting(FALSE);
 
-	DrawCapsule3D(Bottom, Top, RADIUS, 16, GetColor(255, 0, 0), GetColor(255, 255, 255), TRUE);
-	DrawLine3D(pos_, forwardEnd, GetColor(255, 0, 0));
+
+	MV1SetScale(hModel_, VGet(ENEMY_SCALE, ENEMY_SCALE, ENEMY_SCALE));
+
+	VECTOR3 modelPos = pos_;
+
+
+	MV1SetPosition(hModel_, modelPos);
+
+	MV1SetRotationXYZ(
+		hModel_,
+		VGet(0.0f, (angleY_ + MODEL_ROTATION_OFFSET) * DegToRad, 0.0f)
+	);
+
+	MV1DrawModel(hModel_);
+	SetUseLighting(TRUE);
 
 	//視野角表示
 	float PerAngle =(SIGHT_ANGLE*2.0f)/ TRIANGLE_FAN_NUM;
@@ -202,6 +208,7 @@ void Enemy::Draw()
 		DrawTriangle3D(pos_, rightEnd, leftEnd, GetColor(255, 0, 0), TRUE);
 		currentAngle += PerAngle;
 	}
+	
 	DrawAngryGauge();
 	
 }
@@ -349,7 +356,7 @@ void Enemy::DrawAngryGauge()
 	VECTOR3 right = VCross(toCamera.Normalize(), up);// カメラの方向に垂直な右方向ベクトルを計算
 	right = right.Normalize();// 正規化して長さを1にする
 	up = VCross(toCamera.Normalize(), right);// カメラの方向に垂直な上方向ベクトルを計算
-	VECTOR3 center = VAdd(pos_, VGet(0.0f, 70.0f, 0.0f));
+	VECTOR3 center = VAdd(pos_,DRAW_GAUGE_POS);
 	right = VScale(right, RADIUS*5);// 右方向ベクトルを半径分スケーリング
 	up = VScale(up, 10.0f);// 上方向ベクトルを高さ分スケーリング
 	VECTOR3 topLeft = VAdd(center, VAdd(up, VScale(right, -1.0f)));
@@ -367,3 +374,4 @@ void Enemy::DrawAngryGauge()
 	DrawTriangle3D(topLeft, gaugeTopRight,bottomLeft, GetColor(255, 0, 0), TRUE);
 	DrawTriangle3D(bottomLeft, gaugeTopRight, gaugeBottomRight, GetColor(255, 0, 0), TRUE);
 }
+

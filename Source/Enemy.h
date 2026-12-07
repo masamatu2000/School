@@ -9,6 +9,12 @@ enum class EnemyState {
 	Return,// 元の位置に戻る
 	Max
 };
+enum class EnemyAnimation
+{
+	Idle = 2,
+	Walk = 4,
+	Run = 5
+};
 enum class PatrolState
 {
 	Moving,     // 巡回地点へ移動

@@ -12,14 +12,21 @@ public:
 	virtual void SetActive(bool IsActive) { Active_ = IsActive; }
 	float GetRotationY() { return angleY_; }
 	int GetCurrentFloor() { return currentFloor_; }
+	void UpdateAnimation();
+	void ChangeAnimation(int animIndex);
 protected:
-	int hModel_;
 	VECTOR3 pos_;
 	float angleY_;
 	VECTOR3 dir_;
 	bool Active_;
 	int currentFloor_;
 	int radius_;
+	// アニメーション関連
+	int hModel_;
+	int currentAnimIndex_;  // アニメーション番号
+	int attachAnimIndex_;   // アタッチ番号
+	float animTime_;        // 現在の再生時間
+	float animTotalTime_;   // 総再生時間
 };
 
 

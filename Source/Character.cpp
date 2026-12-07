@@ -9,6 +9,11 @@ Character::Character()
 	dir_ = VZero;
 	Active_ = false;
 	radius_ = 0;
+	hModel_ = -1;
+	currentAnimIndex_ = -1;  // アニメーション番号
+	attachAnimIndex_ = -1;   // アタッチ番号
+	animTime_ = 0;        // 現在の再生時間
+	animTotalTime_ = 0;   // 総再生時間
 }
 
 Character::Character(int x, int y) : Character()
@@ -26,4 +31,30 @@ Character::~Character()
 void Character::Draw()
 {
 	
+}
+
+void Character::UpdateAnimation()
+{
+	animTime_++;
+	if (animTime_ > animTotalTime_)
+	{
+		animTime_ = 0;
+	}
+
+	MV1SetAttachAnimTime(hModel_, attachAnimIndex_, animTime_);
+}
+
+void Character::ChangeAnimation(int animIndex)
+{
+	if (currentAnimIndex_ == animIndex) {
+		return;
+	}
+	if (attachAnimIndex_ != -1)
+	{
+		MV1DetachAnim(hModel_, attachAnimIndex_);
+	}
+	attachAnimIndex_ = MV1AttachAnim(hModel_, animIndex);
+	currentAnimIndex_ = animIndex;
+	animTime_ = 0;
+	animTotalTime_ = MV1GetAttachAnimTotalTime(hModel_, attachAnimIndex_);
 }

@@ -26,8 +26,8 @@ Player::Player(const VECTOR3& pos,const int&floorIndex)
 	canUseLanding_ = false;
 	radius_ = PLAYER_RADIUS;
 	SpeedLineImage_ = LoadGraph("Assets/Model/SpeedLines.png");
-	modelHandle_ = MV1LoadModel("Assets/Model/Students.mv1");
-	assert(modelHandle_!=-1);
+	hModel_ = MV1LoadModel("Assets/Model/Students.mv1");
+	assert(hModel_!=-1);
 	
 	currentAnimIndex_=-1;  // アニメーション番号
 	attachAnimIndex_=-1;   // アタッチ番号
@@ -111,53 +111,31 @@ void Player::Update()
 void Player::Draw()
 {
 
+	SetUseLighting(FALSE);
 	
-	MV1SetScale(modelHandle_, VGet(PLAYER_SCALE, PLAYER_SCALE,PLAYER_SCALE));
+	
+	MV1SetScale(hModel_, VGet(PLAYER_SCALE, PLAYER_SCALE,PLAYER_SCALE));
 
 	VECTOR3 modelPos = pos_;
 	
 
-	MV1SetPosition(modelHandle_, modelPos);
+	MV1SetPosition(hModel_, modelPos);
 
 	MV1SetRotationXYZ(
-		modelHandle_,
+		hModel_,
 		VGet(0.0f, (angleY_ + MODEL_ROTATION_OFFSET) * DegToRad, 0.0f)
 	);
 
-	MV1DrawModel(modelHandle_);
-
+	MV1DrawModel(hModel_);
+	SetUseLighting(TRUE);
 }
 
 void Player::DrawSpeedLines()
 {
 	if (!IsDashed_)
 		return;
-	DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT,SpeedLineImage_, true);
-	
+	DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, SpeedLineImage_, true);
 }
 
-void Player::UpdateAnimation()
-{
-	animTime_++;
-	if (animTime_ > animTotalTime_)
-	{
-		animTime_ = 0;
-	}
-	
-	MV1SetAttachAnimTime(modelHandle_, attachAnimIndex_, animTime_);
-}
 
-void Player::ChangeAnimation(int animIndex)
-{
-	if (currentAnimIndex_== animIndex) {
-		return;
-	}
-	if (attachAnimIndex_ != -1)
-	{
-		MV1DetachAnim(modelHandle_, attachAnimIndex_);
-	}
-	attachAnimIndex_=MV1AttachAnim(modelHandle_, animIndex);
-	currentAnimIndex_ = animIndex;
-	animTime_ = 0;
-	animTotalTime_ = MV1GetAttachAnimTotalTime(modelHandle_,attachAnimIndex_);
-}
+

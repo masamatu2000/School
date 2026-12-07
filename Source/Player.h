@@ -20,17 +20,10 @@ public:
 	bool IsDashing(){ return IsDashed_; }
 	bool DidArrivalGoal() { return IsGoal_; }
 	void DrawSpeedLines();
-	void UpdateAnimation();
-	void ChangeAnimation(int animIndex);
 private:
 	bool IsDashed_;
 	bool IsGoal_;
 	Stage* stage_;
 	bool canUseLanding_;
 	int SpeedLineImage_;
-	int modelHandle_;
-	int currentAnimIndex_;  // アニメーション番号
-	int attachAnimIndex_;   // アタッチ番号
-	float animTime_;        // 現在の再生時間
-	float animTotalTime_;   // 総再生時間
 };
