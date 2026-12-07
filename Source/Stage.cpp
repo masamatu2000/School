@@ -28,7 +28,7 @@ Stage::Stage()
     LoadFloors();
     // Stageの初期化時に1回
     classroomModel_ = MV1LoadModel("Assets/Model/ClassRoom.mv1");
-
+    MV1SetScale(classroomModel_, VGet(230.0f, 180.0f, 230.0f));
     
     // マップの幅を計算して、ステージの左下を原点にするためのオフセットを求める。
     float maxColumns = 0.0f;
@@ -252,9 +252,18 @@ void Stage::DrawCell(const FloorData& floor, int x, int z, int& floorIndex)
 void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
     const int& Cell, int& floorIndex)
 {
+    constexpr float CEILING_THICKNESS = 140.0f;
+    constexpr float MODEL_ORIGIN_HEIGHT = 90.0f;
+    constexpr float MODEL_TOP_OFFSET = 75.0f;
+
     VECTOR3 minPos = PositionOptimizer(x, z, floor);
-    float boxHeight = BOX_HEIGHT;
-    unsigned int color = GetColor(255, 255, 255);
+    const VECTOR3 center = GetCellCenter(x, z, floor);
+    const unsigned int ceilingColor = GetColor(80, 80, 80);
+    const unsigned int blockColor = GetColor(255, 255, 255);
+
+    const int nextFloorIndex = floorIndex + 1;
+    const bool hasUpperFloor =
+        nextFloorIndex < static_cast<int>(floors_.size());
 
     switch (Cell)
     {
@@ -262,8 +271,28 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
+    {
+        DrawFloorTile(center, floor.height);
+
+        if (hasUpperFloor)
+        {
+            const float ceilingBottomY = floor.height + 160.0f;
+
+            const VECTOR3 ceilingMin = VGet(
+                minPos.x, ceilingBottomY, minPos.z);
+            const VECTOR3 ceilingMax = VGet(
+                minPos.x + BOX_SIZE, ceilingBottomY + CEILING_THICKNESS,
+                minPos.z + BOX_SIZE);
+
+            SetUseLighting(FALSE);
+            DrawCube3D(ceilingMin, ceilingMax, ceilingColor, ceilingColor, TRUE);
+            SetUseLighting(TRUE);
+        }
+        return;
+    }
+
     case STAIR_ENTER_NUMBER:
-        DrawFloorTile(GetCellCenter(x, z, floor), floor.height);
+        DrawFloorTile(center, floor.height);
         return;
 
     case STAIR_LANDING_NUMBER:
@@ -271,43 +300,45 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
         break;
 
     case WALL:
+    {
+        if (classroomModel_ == -1)
+        {
+            break;
+        }
+
+        SetUseLighting(FALSE);
+
+        VECTOR3 wallPos = center;
+        wallPos.y = floor.height + MODEL_ORIGIN_HEIGHT;
+        MV1SetPosition(classroomModel_, wallPos);
+        MV1DrawModel(classroomModel_);
+
+        if (hasUpperFloor)
+        {
+            const float modelTopY = wallPos.y + MODEL_TOP_OFFSET;
+            const float topY = floors_[nextFloorIndex].height;
+
+            if (modelTopY < topY)
+            {
+                const VECTOR3 upperWallMin = VGet(minPos.x, modelTopY, minPos.z);
+                const VECTOR3 upperWallMax =
+                    VGet(minPos.x + BOX_SIZE, topY, minPos.z + BOX_SIZE);
+
+                DrawCube3D(upperWallMin, upperWallMax, ceilingColor, ceilingColor, TRUE);
+            }
+        }
+
         SetUseLighting(TRUE);
-        minPos.y = floor.height;
-        // 動作確認用。座標は実際に差し替えたい壁マスに変更
-       // 1階の壁1マスで確認。x、zは廊下から見えるWALLの座標に変更
-        if (classroomModel_ != -1)
-        {
-            MV1SetPosition(classroomModel_, minPos);
-            MV1DrawModel(classroomModel_);
-            return; // 末尾の DrawCube3D() を飛ばす
-        }
-       
-        color = GetColor(248, 244, 230);
-
-        if (floorIndex + 1 < static_cast<int>(floors_.size()))
-        {
-            boxHeight = floors_[floorIndex + 1].height - floor.height;
-        }
-        else if (floorIndex > 0)
-        {
-            boxHeight = floor.height - floors_[floorIndex - 1].height;
-        }
-        else
-        {
-            boxHeight = BOX_SIZE;
-        }
-
-      
-        break;
+        return;
+    }
     }
 
-    const VECTOR3 maxPos = {
+    const VECTOR3 maxPos = VGet(
         minPos.x + BOX_SIZE,
-        minPos.y + boxHeight,
+        minPos.y + BOX_HEIGHT,
         minPos.z + BOX_SIZE
-    };
-
-    DrawCube3D(minPos, maxPos, color, color, TRUE);
+    );
+    DrawCube3D(minPos, maxPos, blockColor, blockColor, TRUE);
 }
 
 

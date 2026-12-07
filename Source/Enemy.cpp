@@ -106,7 +106,7 @@ void Enemy::Update()
 		break;
 	case EnemyState::Patrol:
 		UpdatePatrol();
-		ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
+		
 		break;
 	case EnemyState::Attention:
 		UpdateAttention();
@@ -128,7 +128,10 @@ void Enemy::Update()
 
 void Enemy::Draw()
 {
-	if (!camera_)  return;
+	if (!camera_)
+	{
+		return;
+	}
 	SetUseLighting(FALSE);
 
 
@@ -219,7 +222,7 @@ void Enemy::UpdatePatrol()
 	{
 	case PatrolState::Moving: 
 	{
-		
+		ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
 		VECTOR3 playerpos = player_->GetPosition();
 		VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
 		MATRIX rotation = MGetRotY(angleY_ * DegToRad);
@@ -270,6 +273,7 @@ void Enemy::UpdatePatrol()
 			{
 				++currentPointIndex_;
 				if (currentPointIndex_ >= patrolPoints_.size()) {
+					ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
 					patrolState_ = PatrolState::Waiting;
 					currentPointIndex_ = 0;
 				}
@@ -281,7 +285,7 @@ void Enemy::UpdatePatrol()
 			angleY_ += ROTATESPEED;
 
 			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
-			//壁すりは後で
+			
 			pos_ = pos_ + dir_ * MOVESPEED;
 			dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 		}
@@ -329,6 +333,10 @@ void Enemy::UpdateAttention()
 	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
 	angleY_ += ROTATESPEED;
 	angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+	forward = VTransformSR(
+		VGet(0.0f, 0.0f, 1.0f),
+		MGetRotY(angleY_ * DegToRad)
+	);
 }
 
 void Enemy::UpdateReturning()

@@ -29,17 +29,38 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
     VECTOR3 nextPos = VAdd(pos, dir);
     TryChangeFloor(pos, nextPos, floorIndex);
     
-
+	std::vector<float> heights;
     // 元の処理と同じく、階段ごとに「端を越えた判定 → 階段上の判定」を行う。
+    float bestDifference = (std::numeric_limits<float>::max)();
+    float bestHeight = 0.0f;
+    bool foundStair = false;
+
     for (const auto& stair : stage_.stairs)
     {
-        if (stair.lowFloorIndex == floorIndex) {
-            if (TryGetStairHeight(nextPos, stair, height))
-            {
-                onStair_ = true;
-                return;
-            }
+        const bool matchesFloor =
+            stair.lowFloorIndex == floorIndex ||
+            (stair.reachesUpper && stair.upFloorIndex == floorIndex);
+
+        float candidateHeight = 0.0f;
+        if (!matchesFloor || !TryGetStairHeight(nextPos, stair, candidateHeight))
+        {
+            continue;
         }
+
+        const float difference = std::fabs(candidateHeight - pos.y);
+        if (difference < bestDifference)
+        {
+            bestDifference = difference;
+            bestHeight = candidateHeight;
+            foundStair = true;
+        }
+    }
+
+    if (foundStair)
+    {
+        height = bestHeight;
+        onStair_ = true;
+        return;
     }
     if (TryGetLandingHeight(nextPos, height))
     {
@@ -227,7 +248,7 @@ void StageCollision::TryChangeFloor(const VECTOR3& pos, const VECTOR3& nextPos, 
     stage_.PosToMap(nextPos, nextx, nextz, floorIndex);
     int pretile = floors_[floorIndex].map[prez][prex];
     int nexttile = floors_[floorIndex].map[nextz][nextx];
-
+    
    
     
     //二階から降りるとき(踊場経由)
@@ -239,24 +260,32 @@ void StageCollision::TryChangeFloor(const VECTOR3& pos, const VECTOR3& nextPos, 
 			return;
         }
     }
-    //二階から降りるとき（ダイレクト）
-    else if (pretile == STAIR_START_NUMBER && nexttile == DOWN_STAIR_NUMBER)
-    {
-        if (floorIndex > 0)
-        {
-            floorIndex--;
-            return ;
-        }
-    }
+
     for (const auto& stair : stage_.stairs)
     {
+        float prevdistance = VDot(VSub(pos, stair.startPos), stair.upDir);
+        float nextdistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
+		// 上階から直接降りる場合の判定
+        const bool entersDirectStairFromAbove =
+            stair.type == StairType::Direct &&
+            stair.reachesUpper &&
+            floorIndex == stair.upFloorIndex &&
+            prevdistance > stair.length &&
+            nextdistance <= stair.length &&
+            IsInsideStair(nextPos, stair);
+
+        if (entersDirectStairFromAbove)
+        {
+            floorIndex = stair.lowFloorIndex;
+            return;
+        }
+
         if (!stair.reachesUpper ||
             floorIndex != stair.lowFloorIndex)
         {
             continue;
         }
-        float prevdistance = VDot(VSub(pos, stair.startPos), stair.upDir);
-		float nextdistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
+      
         bool crossedUpperExit =
             prevdistance <= stair.length &&
             nextdistance > stair.length;
