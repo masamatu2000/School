@@ -26,6 +26,10 @@ Stage::Stage()
     goalPoint_.clear();
     stairs.clear();
     LoadFloors();
+    // Stageの初期化時に1回
+    classroomModel_ = MV1LoadModel("Assets/Model/ClassRoom.mv1");
+
+    
     // マップの幅を計算して、ステージの左下を原点にするためのオフセットを求める。
     float maxColumns = 0.0f;
     for (const auto& floorData : floors_)
@@ -189,6 +193,11 @@ void Stage::SelectRandomGoal()
 
 void Stage::Draw()
 {
+    // Stageの描画時に毎フレーム
+    if (classroomModel_ != -1)
+    {
+        MV1DrawModel(classroomModel_);
+    }
     for (const auto& floor : floors_)
     {
         for (int i = 0;i < floors_.size();i++)
@@ -262,9 +271,18 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
         break;
 
     case WALL:
-        
+        SetUseLighting(TRUE);
         minPos.y = floor.height;
-        color = GetColor(80, 80, 80);
+        // 動作確認用。座標は実際に差し替えたい壁マスに変更
+       // 1階の壁1マスで確認。x、zは廊下から見えるWALLの座標に変更
+        if (classroomModel_ != -1)
+        {
+            MV1SetPosition(classroomModel_, minPos);
+            MV1DrawModel(classroomModel_);
+            return; // 末尾の DrawCube3D() を飛ばす
+        }
+       
+        color = GetColor(248, 244, 230);
 
         if (floorIndex + 1 < static_cast<int>(floors_.size()))
         {
@@ -279,7 +297,7 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
             boxHeight = BOX_SIZE;
         }
 
-        SetUseLighting(FALSE);
+      
         break;
     }
 
@@ -290,7 +308,6 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
     };
 
     DrawCube3D(minPos, maxPos, color, color, TRUE);
-    SetUseLighting(TRUE);
 }
 
 

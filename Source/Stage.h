@@ -130,4 +130,5 @@ private:
     float maxRows;
 
     int floortile_;
+	int classroomModel_;
 };
