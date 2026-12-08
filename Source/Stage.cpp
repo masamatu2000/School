@@ -71,6 +71,13 @@ Stage::Stage()
 
 Stage::~Stage()
 {
+    currentGoalFloorIndex_ = -1;
+    PatorolPoint_.clear();
+    openList_.clear();
+    goalPoint_.clear();
+    stairs.clear();
+	delete guide_;
+	delete collision_;
 }
 
 void Stage::Update()
@@ -271,6 +278,7 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
+	case STAIR_UP_NUMBER:
     {
         DrawFloorTile(center, floor.height);
 
@@ -553,8 +561,11 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
     {
     case StairType::PassLanding:
         stair.reachesUpper = false;
-        stair.startPos = GetCellCenter(start.x, start.z, floor);
         stair.upDir = VGet(landing.x - start.x, 0, start.z - landing.z);
+        stair.startPos = VSub(
+            GetCellCenter(start.x, start.z, floor),
+            VScale(stair.upDir, BOX_SIZE*0.5f)
+        );
         stair.length = BOX_SIZE;
         stair.height = stairHeight;
         stair.width = BOX_SIZE;
@@ -565,8 +576,11 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
     case StairType::Direct:
 
         stair.reachesUpper = false;
-        stair.startPos = GetCellCenter(start.x, start.z, floor);
         stair.upDir = VGet(Upper.x - start.x, 0, start.z - Upper.z);
+        stair.startPos = VSub(
+            GetCellCenter(start.x, start.z, floor),
+            VScale(stair.upDir, BOX_SIZE * 0.5f)
+        );
         stair.length = BOX_SIZE;
         stair.height = stairHeight;
         stair.width = BOX_SIZE;
@@ -574,8 +588,9 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
         stair.upFloorIndex = upFloorIndex;
         stairs.push_back(stair);
         SecondStair.reachesUpper = true;
-        SecondStair.startPos = VAdd(stair.startPos, VScale(stair.upDir, stair.length));
         SecondStair.upDir = stair.upDir;
+        SecondStair.startPos = VAdd(stair.startPos, VScale(stair.upDir, stair.length));
+       
         SecondStair.startPos.y = stair.startPos.y + stair.height;
         SecondStair.length = BOX_SIZE;
         SecondStair.height = stairHeight;
@@ -659,10 +674,13 @@ void Stage::RegisterUpperStair(const FloorData& floor, const std::vector<MapCell
         {
             continue;
         }
-        stair.reachesUpper = true;
-        stair.startPos = GetCellCenter(cell.x, cell.z, floor);
-        stair.startPos.y = floor.height + stairHeight;
         stair.upDir = VGet(upperCell.x - cell.x, 0, cell.z - upperCell.z);
+        stair.reachesUpper = true;
+        stair.startPos = VSub(
+            GetCellCenter(upperCell.x, upperCell.z, floor),
+            VScale(stair.upDir, BOX_SIZE * 0.5f)
+        );
+        stair.startPos.y = floor.height + stairHeight;
         stair.length = BOX_SIZE;
         stair.height = stairHeight;
         stair.width = BOX_SIZE;
