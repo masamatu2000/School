@@ -53,7 +53,7 @@ float AngleOptimizer(float currentAngle, float targetAngle) {
 }
 
 
-Enemy::Enemy(const VECTOR3& pos, const int& floorIndex,const bool& CanUseStair)
+Enemy::Enemy(const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair)
 {
 	pos_ = pos;
 	currentFloor_ = floorIndex;
@@ -96,7 +96,7 @@ void Enemy::Update()
 	{
 		stage_ = FindGameObject<Stage>();
 	}
-	if(camera_==nullptr)
+	if (camera_ == nullptr)
 	{
 		camera_ = FindGameObject<Camera>();
 	}
@@ -106,7 +106,7 @@ void Enemy::Update()
 		break;
 	case EnemyState::Patrol:
 		UpdatePatrol();
-		
+
 		break;
 	case EnemyState::Attention:
 		UpdateAttention();
@@ -151,13 +151,13 @@ void Enemy::Draw()
 	SetUseLighting(TRUE);
 
 	//視野角表示
-	float PerAngle =(SIGHT_ANGLE*2.0f)/ TRIANGLE_FAN_NUM;
-	float currentAngle=-SIGHT_ANGLE;
+	float PerAngle = (SIGHT_ANGLE * 2.0f) / TRIANGLE_FAN_NUM;
+	float currentAngle = -SIGHT_ANGLE;
 	for (int i = 0;i < TRIANGLE_FAN_NUM;i++)
 	{
-		
-		MATRIX Right = MGetRotY((currentAngle+PerAngle)* DegToRad);
-		MATRIX Left = MGetRotY(currentAngle* DegToRad);
+
+		MATRIX Right = MGetRotY((currentAngle + PerAngle) * DegToRad);
+		MATRIX Left = MGetRotY(currentAngle * DegToRad);
 
 		VECTOR3 RightSight = VTransformSR(
 			forward,
@@ -171,18 +171,18 @@ void Enemy::Draw()
 		bool IsBlockedRight = false;
 		bool IsBlockedLeft = false;
 		VECTOR3 checkPos;
-		VECTOR3 rightEnd = VScale(RightSight,CAN_FIND_PLAYER_DIS)+pos_;
-		VECTOR3 leftEnd = VScale(LeftSight,CAN_FIND_PLAYER_DIS)+pos_;
-		for (int j = 1;j <=CAN_FIND_PLAYER_DIS;j++)
+		VECTOR3 rightEnd = VScale(RightSight, CAN_FIND_PLAYER_DIS) + pos_;
+		VECTOR3 leftEnd = VScale(LeftSight, CAN_FIND_PLAYER_DIS) + pos_;
+		for (int j = 1;j <= CAN_FIND_PLAYER_DIS;j++)
 		{
-		
+
 			if (!IsBlockedRight) {
 				int rx = 0, rz = 0;
-				checkPos = VAdd(pos_,VScale(RightSight, j));
+				checkPos = VAdd(pos_, VScale(RightSight, j));
 				stage_->PosToMap(checkPos, rx, rz, currentFloor_);
-				if (!stage_->IsOnMap(rx,rz,currentFloor_)||stage_->GetMapNumber(rx, rz, currentFloor_) == WALL)
+				if (!stage_->IsOnMap(rx, rz, currentFloor_) || stage_->GetMapNumber(rx, rz, currentFloor_) == WALL)
 				{
-					checkPos = VAdd(pos_, VScale(RightSight, j-1));
+					checkPos = VAdd(pos_, VScale(RightSight, j - 1));
 					rightEnd = checkPos;
 					IsBlockedRight = true;
 				}
@@ -192,11 +192,11 @@ void Enemy::Draw()
 			{
 				int lx = 0, lz = 0;
 
-				checkPos = VAdd(pos_,VScale(LeftSight, j));
+				checkPos = VAdd(pos_, VScale(LeftSight, j));
 				stage_->PosToMap(checkPos, lx, lz, currentFloor_);
 				if (!stage_->IsOnMap(lx, lz, currentFloor_) || stage_->GetMapNumber(lx, lz, currentFloor_) == WALL)
 				{
-					checkPos = VAdd(pos_,VScale(LeftSight, j-1));
+					checkPos = VAdd(pos_, VScale(LeftSight, j - 1));
 					leftEnd = checkPos;
 					IsBlockedLeft = true;
 				}
@@ -207,20 +207,20 @@ void Enemy::Draw()
 				break;
 			}
 		}
-		
+
 		DrawTriangle3D(pos_, rightEnd, leftEnd, GetColor(255, 0, 0), TRUE);
 		currentAngle += PerAngle;
 	}
-	
+
 	DrawAngryGauge();
-	
+
 }
 
 void Enemy::UpdatePatrol()
 {
 	switch (patrolState_)
 	{
-	case PatrolState::Moving: 
+	case PatrolState::Moving:
 	{
 		ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
 		VECTOR3 playerpos = player_->GetPosition();
@@ -231,7 +231,7 @@ void Enemy::UpdatePatrol()
 			rotation
 		);
 
-		float dot = VDot(toplayer.Normalize(),forward.Normalize());
+		float dot = VDot(toplayer.Normalize(), forward.Normalize());
 		float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
 		float targetRate = 0.0f;
 		VECTOR3 checkPos;
@@ -257,9 +257,9 @@ void Enemy::UpdatePatrol()
 				state_ = EnemyState::Attention;
 			}
 		}
-		if (patrolPoints_.empty()) 
+		if (patrolPoints_.empty())
 		{
-			patrolPoints_ = stage_->Navigation(pos_,currentFloor_, CanUseStair_);
+			patrolPoints_ = stage_->Navigation(pos_, currentFloor_, CanUseStair_);
 			currentPointIndex_ = 0;
 		}
 		else
@@ -285,7 +285,7 @@ void Enemy::UpdatePatrol()
 			angleY_ += ROTATESPEED;
 
 			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
-			
+
 			pos_ = pos_ + dir_ * MOVESPEED;
 			dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 		}
@@ -313,7 +313,7 @@ void Enemy::UpdateAttention()
 	VECTOR3 playerpos = player_->GetPosition();
 	VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
 	float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
-	if (distance > CAN_FIND_PLAYER_DIS*CAN_FIND_PLAYER_DIS)
+	if (distance > CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS)
 	{
 		state_ = EnemyState::Patrol;
 		FindPlayerRun = false;
@@ -341,13 +341,13 @@ void Enemy::UpdateAttention()
 
 void Enemy::UpdateReturning()
 {
-	
+
 
 }
 
 void Enemy::UpdateAngry()
 {
-	
+
 
 }
 
@@ -364,8 +364,8 @@ void Enemy::DrawAngryGauge()
 	VECTOR3 right = VCross(toCamera.Normalize(), up);// カメラの方向に垂直な右方向ベクトルを計算
 	right = right.Normalize();// 正規化して長さを1にする
 	up = VCross(toCamera.Normalize(), right);// カメラの方向に垂直な上方向ベクトルを計算
-	VECTOR3 center = VAdd(pos_,DRAW_GAUGE_POS);
-	right = VScale(right, RADIUS*5);// 右方向ベクトルを半径分スケーリング
+	VECTOR3 center = VAdd(pos_, DRAW_GAUGE_POS);
+	right = VScale(right, RADIUS * 5);// 右方向ベクトルを半径分スケーリング
 	up = VScale(up, 10.0f);// 上方向ベクトルを高さ分スケーリング
 	VECTOR3 topLeft = VAdd(center, VAdd(up, VScale(right, -1.0f)));
 	VECTOR3 bottomLeft = VSub(VSub(center, right), up);//center-right-up
@@ -379,7 +379,7 @@ void Enemy::DrawAngryGauge()
 	DrawTriangle3D(topLeft, topRight, bottomLeft, GetColor(0, 0, 0), TRUE);
 	DrawTriangle3D(bottomLeft, topRight, bottomRight, GetColor(0, 0, 0), TRUE);
 	//赤色ゲージ表示
-	DrawTriangle3D(topLeft, gaugeTopRight,bottomLeft, GetColor(255, 0, 0), TRUE);
+	DrawTriangle3D(topLeft, gaugeTopRight, bottomLeft, GetColor(255, 0, 0), TRUE);
 	DrawTriangle3D(bottomLeft, gaugeTopRight, gaugeBottomRight, GetColor(255, 0, 0), TRUE);
 }
 
