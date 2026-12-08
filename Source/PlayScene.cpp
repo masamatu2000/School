@@ -26,7 +26,7 @@ PlayScene::PlayScene()
 	AttentionImage_ = LoadGraph("Assets/Model/Attention.png");
 	RedEffectCounter_ = 0;
 	// 光が直接当たらない面にも、弱い環境光を当てる
-	SetGlobalAmbientLight(GetColorF(0.0f, 0.0f, 0.0f, 0.0f));
+	SetGlobalAmbientLight(GetColorF(0.4f, 0.4f, 0.4f, 1.0f));
 
 }
 

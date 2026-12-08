@@ -29,7 +29,18 @@ Stage::Stage()
     // Stageの初期化時に1回
     classroomModel_ = MV1LoadModel("Assets/Model/ClassRoom.mv1");
     MV1SetScale(classroomModel_, VGet(230.0f, 180.0f, 230.0f));
-    
+    // マテリアルの数を取得
+    int materialNum = MV1GetMaterialNum(classroomModel_);
+
+    // 全マテリアルの環境光反射率を変更
+    for (int i = 0; i < materialNum; i++)
+    {
+        MV1SetMaterialAmbColor(
+            classroomModel_,
+            i,
+            GetColorF(1.0f, 1.0f, 1.0f, 1.0f)
+        );
+    }
     // マップの幅を計算して、ステージの左下を原点にするためのオフセットを求める。
     float maxColumns = 0.0f;
     for (const auto& floorData : floors_)
@@ -200,11 +211,6 @@ void Stage::SelectRandomGoal()
 
 void Stage::Draw()
 {
-    // Stageの描画時に毎フレーム
-    if (classroomModel_ != -1)
-    {
-        MV1DrawModel(classroomModel_);
-    }
     for (const auto& floor : floors_)
     {
         for (int i = 0;i < floors_.size();i++)
@@ -314,7 +320,7 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
             break;
         }
 
-        SetUseLighting(FALSE);
+        SetUseLighting(TRUE);
 
         VECTOR3 wallPos = center;
         wallPos.y = floor.height + MODEL_ORIGIN_HEIGHT;
