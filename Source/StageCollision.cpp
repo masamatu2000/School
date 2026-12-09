@@ -185,6 +185,7 @@ bool StageCollision::CanMoveTo(
         case STAIR_START_NUMBER:
         case DOWN_STAIR_LANDING_NUMBER:
         case DOWN_STAIR_NUMBER:
+        case STAIR_UP_NUMBER:
             return false;
 
         default:

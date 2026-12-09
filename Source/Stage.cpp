@@ -241,16 +241,13 @@ void Stage::DrawCell(const FloorData& floor, int x, int z, int& floorIndex)
     switch (tile)
     {
     case WALL:
-        DrawCellBlock(floor, x, z, tile, floorIndex);
-        break;
     case STAIR_LANDING_NUMBER:
-        DrawCellBlock(floor, x, z, tile, floorIndex);
-        break;
     case CAN_WALKABLE:
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
     case STAIR_ENTER_NUMBER:
+    case STAIR_UP_NUMBER:
         DrawCellBlock(floor, x, z, tile, floorIndex);
         break;
     case static_cast<int>(GoalType::TeacherRoom):
@@ -284,7 +281,7 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
     case PLAYER_SPAWNPOS_NUMBER:
     case ENEMY_SPAWNPOS_NUMBER:
     case PATROL_POINT_NUMBER:
-	case STAIR_UP_NUMBER:
+	
     {
         DrawFloorTile(center, floor.height);
 
@@ -306,6 +303,7 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
     }
 
     case STAIR_ENTER_NUMBER:
+    case STAIR_UP_NUMBER:
         DrawFloorTile(center, floor.height);
         return;
 
