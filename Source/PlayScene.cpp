@@ -71,7 +71,7 @@ void PlayScene::Update()
 	{
 		if (stage_ != nullptr)
 		{
-			stage_->UpdateGuide(playerPos, player_->GetCurrentFloor());
+			
 
 		}
 		else {

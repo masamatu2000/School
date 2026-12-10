@@ -19,6 +19,7 @@ Camera::Camera()
     currentRate_ = 1.0f;// currentRate_ が 0 なら壁際の高さ、1 なら通常の高さ
     previousHeight_ = PLAYER_TO_CAMERA.y;
     targetHeight_ = PLAYER_TO_CAMERA.y;
+	angle_Y = 0.0f;
 }
 float Camera::CameraLerp(float start, float end, float t) {
     return start + (end - start) * t;
@@ -41,11 +42,18 @@ void Camera::Update()
     {
         return;
     }
-   
+    if (CheckHitKey(KEY_INPUT_LEFT))
+    {
+		angle_Y += 2.0f;
+    }
+    if (CheckHitKey(KEY_INPUT_RIGHT))
+    {
+        angle_Y -= 2.0f;
+    }
     VECTOR3 playerPos = player_->GetPosition();
 
     MATRIX rotation =
-        MGetRotY(player_->GetRotationY() * DegToRad);
+        MGetRotY(angle_Y * DegToRad);
 
     VECTOR3 offset =
         VTransform(PLAYER_TO_CAMERA, rotation);

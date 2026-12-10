@@ -19,38 +19,7 @@ namespace {
 	const VECTOR3 DRAW_GAUGE_POS = VGet(0.0f, 100.0f, 0.0f);
 }
 using namespace STAGE_DATA;
-/// <summary>
-/// ラープ関数
-/// </summary>
-/// <param name="start"></param>
-/// <param name="end"></param>
-/// <param name="t"></param>
-/// <returns></returns>
-float Lerp(float start, float end, float t) {
-	return start + (end - start) * t;
-}
-VECTOR3 Lerp(const VECTOR3& start, const VECTOR3& end, float t) {
-	return VECTOR3{
-		Lerp(start.x, end.x, t),
-		Lerp(start.y, end.y, t),
-		Lerp(start.z, end.z, t)
-	};
-}
-/// <summary>
-/// 角度を適正化
-/// </summary>
-/// <param name="currentAngle">今の角度</param>
-/// <param name="targetAngle">目標角度</param>
-/// <returns></returns>
-float AngleOptimizer(float currentAngle, float targetAngle) {
-	if (targetAngle - currentAngle > 180.0f) {
-		targetAngle -= 360.0f;
-	}
-	else if (targetAngle - currentAngle < -180.0f) {
-		targetAngle += 360.0f;
-	}
-	return targetAngle;
-}
+
 
 
 Enemy::Enemy(const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair)

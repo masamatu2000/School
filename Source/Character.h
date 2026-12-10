@@ -14,6 +14,9 @@ public:
 	int GetCurrentFloor() { return currentFloor_; }
 	void UpdateAnimation();
 	void ChangeAnimation(int animIndex);
+	float AngleOptimizer(float currentAngle, float targetAngle);
+	float Lerp(float start, float end, float t);
+	VECTOR3 Lerp(const VECTOR3& start, const VECTOR3& end, float t);
 protected:
 	VECTOR3 pos_;
 	float angleY_;

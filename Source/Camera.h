@@ -11,6 +11,7 @@ public:
 	Camera();
 	void Update()override;
 	VECTOR3 GetPosition() { return pos_; }
+	MATRIX GetRotation() { return MGetRotY(angle_Y * DegToRad); }
 private:
 	float CameraLerp(float start, float end, float t);
 	VECTOR3 pos_;
@@ -22,4 +23,5 @@ private:
 	float currentRate_ = 0.0f;
 	float previousHeight_;
 	float targetHeight_;
+	float angle_Y;
 };

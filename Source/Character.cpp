@@ -58,3 +58,28 @@ void Character::ChangeAnimation(int animIndex)
 	animTime_ = 0;
 	animTotalTime_ = MV1GetAttachAnimTotalTime(hModel_, attachAnimIndex_);
 }
+
+float Character::AngleOptimizer(float currentAngle, float targetAngle)
+{
+	if (targetAngle - currentAngle > 180.0f) {
+		targetAngle -= 360.0f;
+	}
+	else if (targetAngle - currentAngle < -180.0f) {
+		targetAngle += 360.0f;
+	}
+	return targetAngle;
+}
+
+float Character::Lerp(float start, float end, float t)
+{
+	return start + (end - start) * t;
+}
+
+VECTOR3 Character::Lerp(const VECTOR3& start, const VECTOR3& end, float t)
+{
+	return VECTOR3{
+		Lerp(start.x, end.x, t),
+		Lerp(start.y, end.y, t),
+		Lerp(start.z, end.z, t)
+	};
+}

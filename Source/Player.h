@@ -1,7 +1,8 @@
 #pragma once
 #include"Character.h"
-#include"Stage.h"
+
 class Stage;
+class Camera;
 enum class PlayerAnimation
 {
 	Idle = 2,
@@ -26,4 +27,7 @@ private:
 	Stage* stage_;
 	bool canUseLanding_;
 	int SpeedLineImage_;
+	Camera* camera_;
+	float targetAngle_;
+	
 };
