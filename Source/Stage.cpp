@@ -826,8 +826,8 @@ void Stage::UpdateGuide(const VECTOR3& playerPos, const int& floorIndex)
 }
 
 
-void Stage::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex)
+void Stage::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex,int &stairIndex)
 {
-    collision_->Collision(pos, dir, height, radius, floorIndex);
+    collision_->Collision(pos, dir, height, radius, floorIndex,stairIndex);
 }
 

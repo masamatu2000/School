@@ -7,7 +7,7 @@ class StageCollision
 public:
 	StageCollision(const Stage& stage, const std::vector<FloorData>& floors);
 	~StageCollision();
-	void Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex);
+	void Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex,int &stairIndex);
 
     bool CanMoveTo(const VECTOR3& pos, const VECTOR3& nextPos,const int& floorIndex);
     void ApplyWallSliding(const VECTOR3& pos, VECTOR3& dir,const int& floorIndex);

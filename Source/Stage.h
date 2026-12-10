@@ -55,11 +55,11 @@ public:
     void UpdateGuide(const VECTOR3& playerPos, const int& floorIndex);
 
     // 壁すり後の移動量・床の高さ・階数を参照引数へ反映する。
-    void Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex);
-    std::vector<StairData> stairs;
+    void Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float& radius, int& floorIndex, int& stairIndex);
+    
     VECTOR3 GetCellCenter(int x, int z, const FloorData& floor)const;
     void PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex)const;
-    std::vector<VECTOR3> stairLandingPositions_;
+  
     bool HasTile(const FloorData& floor, const MapCell& cell, int tile)const;
     StageCollision* GetCollision() const
     {
@@ -73,7 +73,9 @@ public:
         int tile,
         const std::vector<MapCell>& directions) const;
     // フロア・階段
-    std::vector<FloorData> floors_;
+    std::vector<FloorData> GetFloors()const{ return floors_; }
+    std::vector<StairData>GetStairs()const { return stairs; }
+    std::vector<VECTOR3>GetRandingPos() const{ return stairLandingPositions_; }
     int GetMapNumber(const int& x, const int& z, const int& currentfloor) { return floors_[currentfloor].map[z][x]; }
 private:
     // 初期化・読み込み
@@ -117,7 +119,10 @@ private:
     VECTOR3 currentGoal_;
     int currentGoalFloorIndex_;
     std::vector<VECTOR3> guideRoute_;
+    std::vector<FloorData> floors_;
 
+    std::vector<StairData> stairs;
+    std::vector<VECTOR3> stairLandingPositions_;
     // 既存コードとの互換性のため、元のメンバーも維持する。
    // std::vector<std::vector<int>> mapData_;
     std::vector<VECTOR3> PatorolPoint_;

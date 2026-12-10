@@ -102,7 +102,7 @@ void Player::Update()
 	if(VSize(dir_)>0)	dir_ = dir_.Normalize() * NORMAL_SPEED * moveSpeed;
 
 	stage_->Collision(
-		pos_, dir_, groundHeight,radius_, currentFloor_
+		pos_, dir_, groundHeight,radius_, currentFloor_,stairIndex_
 	);
 	if (VSize(dir_) > 0)
 	{

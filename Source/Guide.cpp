@@ -108,7 +108,7 @@ bool Guide::FindNearestStairTarget(const VECTOR3& pos, int floorIndex, int& goal
 {
     float nearestDistance = (std::numeric_limits<float>::max)();
     bool found = false;
-    for (const auto& stair : stage_.stairs)
+    for (const auto& stair : stage_.GetStairs())
     {
         VECTOR3 entrance;
         if (!GetStairEntrance(stair, floorIndex, entrance))

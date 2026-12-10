@@ -14,7 +14,7 @@ StageCollision::~StageCollision()
 {
 }
 
-void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float&radius,int& floorIndex)
+void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, const float&radius,int& floorIndex, int& stairIndex)
 {
     if (floorIndex < 0 || floorIndex >= static_cast<int>(floors_.size()))
     {
@@ -34,8 +34,8 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
     float bestDifference = (std::numeric_limits<float>::max)();
     float bestHeight = 0.0f;
     bool foundStair = false;
-
-    for (const auto& stair : stage_.stairs)
+    int i = 0;
+    for (const auto& stair : stage_.GetStairs())
     {
         const bool matchesFloor =
             stair.lowFloorIndex == floorIndex ||
@@ -52,14 +52,17 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
         {
             bestDifference = difference;
             bestHeight = candidateHeight;
+            stairIndex = i;
             foundStair = true;
         }
+        i++;
     }
 
     if (foundStair)
     {
         height = bestHeight;
         onStair_ = true;
+        
         return;
     }
     if (TryGetLandingHeight(nextPos, height))
@@ -68,6 +71,7 @@ void StageCollision::Collision(const VECTOR3& pos, VECTOR3& dir, float& height, 
     }
     height = floors_[floorIndex].height;
 	onStair_ = false;
+    stairIndex = -1;
     return;
 }
 
@@ -108,7 +112,7 @@ bool StageCollision::CanMoveTo(
     // 階段上での移動判定
     if (onStair_)
     {
-        for (const auto& stair : stage_.stairs)
+        for (const auto& stair : stage_.GetStairs())
         {
             const bool matchesFloor =
                 floorIndex == stair.lowFloorIndex ||
@@ -262,7 +266,7 @@ void StageCollision::TryChangeFloor(const VECTOR3& pos, const VECTOR3& nextPos, 
         }
     }
 
-    for (const auto& stair : stage_.stairs)
+    for (const auto& stair : stage_.GetStairs())
     {
         float prevdistance = VDot(VSub(pos, stair.startPos), stair.upDir);
         float nextdistance = VDot(VSub(nextPos, stair.startPos), stair.upDir);
@@ -316,7 +320,7 @@ bool StageCollision::TryGetStairHeight(const VECTOR3& pos, const StairData& stai
 bool StageCollision::TryGetLandingHeight(const VECTOR3& pos, float& height)
 { 
     const float halfSize = BOX_SIZE * 0.5f;
-    for (const auto& landing : stage_.stairLandingPositions_)
+    for (const auto& landing : stage_.GetRandingPos())
     {
         if (!(std::fabs(pos.x - landing.x) <= halfSize && std::fabs(pos.z - landing.z) <= halfSize))
         {
@@ -357,11 +361,12 @@ VECTOR3 StageCollision::Push(const VECTOR3& pos,const float&radius,const int&flo
     int x, z;
     stage_.PosToMap(pos,x,z,floorIndex);
     MapCell start = { x,z };
-    auto walls = stage_.FindAdjacentTiles(stage_.floors_[floorIndex], start, WALL, directions);
+    auto floor = stage_.GetFloors();
+    auto walls = stage_.FindAdjacentTiles(floor[floorIndex], start, WALL, directions);
     VECTOR3 correctedPos = pos;
     bool hasOpenUpperExit = false;
     MapCell upperExitCell{};
-    for (const auto& stair : stage_.stairs)
+    for (const auto& stair : stage_.GetStairs())
     {
         if (!stair.reachesUpper ||
             floorIndex != stair.lowFloorIndex ||
@@ -384,7 +389,7 @@ VECTOR3 StageCollision::Push(const VECTOR3& pos,const float&radius,const int&flo
         }
 
         // 出口の通行条件がほかにもあるなら、CanMoveTo の上階出口と揃える
-        if (stage_.floors_[stair.upFloorIndex].map[upperZ][upperX] == WALL)
+        if (floor[stair.upFloorIndex].map[upperZ][upperX] == WALL)
         {
             continue;
         }
@@ -406,7 +411,7 @@ VECTOR3 StageCollision::Push(const VECTOR3& pos,const float&radius,const int&flo
 
         VECTOR3 push = VZero;
         float halfSize = BOX_SIZE * 0.5f;
-        VECTOR3 wallCenter = stage_.GetCellCenter(wall.x, wall.z, stage_.floors_[floorIndex]);
+        VECTOR3 wallCenter = stage_.GetCellCenter(wall.x, wall.z, floor[floorIndex]);
         float minX = wallCenter.x - halfSize;
         float maxX = wallCenter.x + halfSize;
         float minZ = wallCenter.z - halfSize;
