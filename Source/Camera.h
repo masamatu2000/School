@@ -25,5 +25,5 @@ private:
 	float targetHeight_;
 	float angle_Y;
 	float stairScale = 1.0f;
-	int lastStairIndex_ = -1;
+	float stairCameraHeight_ = 0.0f;
 };

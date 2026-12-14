@@ -8,7 +8,8 @@ namespace {
     const VECTOR3 PLAYER_TO_CAMERA = { 0.0f, 100.0f, -250.0f };
     const float ABS_CAMERA = 5.0f;
     const float TARGET_CAMERA_SPEED = 0.01f;
-
+    const float RAPID = 0.35f;
+    const float SLOW = 0.1f;
     // カメラの遮蔽判定
     const int CHECK_COUNT = 100;        // 遮蔽判定の分割数
     const float CAMERA_RADIUS = 10.0f;   // カメラの判定半径
@@ -19,6 +20,8 @@ namespace {
     const float ON_STAIR_CAMERA_Y = 180.0f;
     const float ADDITIONAL_OFFSET = 40.0f;
     const int NONE_STAIR = -1;
+    const float STAIR_CAMERA_MARGIN = 50.0f;
+    const float CAMERA_PIVOT_HEIGHT = 40.0f;
 }
 
 using namespace STAGE_DATA;
@@ -146,7 +149,7 @@ void Camera::Update()
 
     // カメラが近づくときは速く、離れるときはゆっくり補間
     const float followRate =
-        (rate < currentRate_) ? 0.35f : 0.1f;
+        (rate < currentRate_) ? RAPID: SLOW;
 
     currentRate_ = CameraLerp(currentRate_, rate, followRate);
 
@@ -187,8 +190,7 @@ void Camera::Update()
         // 階段用のカメラの高さに変更
         targetHeight_ = ON_STAIR_CAMERA_Y;
 
-        // 最後に乗っていた階段を記録
-        lastStairIndex_ = stairIndex;
+      
 
         if (stair.length > 0.0f)
         {
@@ -255,153 +257,174 @@ void Camera::Update()
                     riseDistance * (stair.height / stair.length);
             }
         }
-
-        // 階段用の目標の高さまで補間
-        previousHeight_ = CameraLerp(
-            previousHeight_,
-            targetHeight_,
-            followRate
-        );
     }
 
 
     //--------------------------------------------------
     // 7. プレイヤーが階段に乗っていない場合
     //--------------------------------------------------
+    //共通処理
+    previousHeight_ = CameraLerp(
+        previousHeight_,
+        targetHeight_,
+        followRate
+    );
+    offset.y = previousHeight_;
+    // 補間後のカメラ候補座標
+    const VECTOR3 adjustedCameraCandidate = VAdd(playerPos, offset);
+    // 最後に乗っていた階段が存在する場合
+    const int floorIndex = player_->GetCurrentFloor();
 
-    else
+    VECTOR3 pivot = VAdd(
+        playerPos,
+        VGet(0.0f, CAMERA_PIVOT_HEIGHT, 0.0f)
+    );
+
+    // プレイヤーからカメラ候補へのベクトル
+    VECTOR3 playerToCamera =
+        VSub(adjustedCameraCandidate, pivot);
+
+    const StairData* nearestStair = nullptr;
+    VECTOR3 nearestNormal = VGet(0.0f, 0.0f, 0.0f);
+    float nearestT = 1.0f;
+    for (const auto& stair : stage_->GetStairs())
     {
-        const int floorIndex = player_->GetCurrentFloor();
-
-        // カメラ候補座標をマップ座標に変換
-        int x, z;
-        stage_->PosToMap(cameraCandidate, x, z, floorIndex);
-
-        const auto& stairs = stage_->GetStairs();
-
-        // 最後に乗っていた階段が存在する場合
-        if (lastStairIndex_ != NONE_STAIR)
+        // 関係のない階段を除外
+        if (floorIndex != stair.lowFloorIndex &&
+            floorIndex != stair.upFloorIndex)
         {
-            const auto& stair = stairs[lastStairIndex_];
-
-            // 階段の始点からカメラ候補までの距離
-            const float cameraDistance = VDot(
-                VSub(cameraCandidate, stair.startPos),
-                stair.upDir
-            );
-
-            const auto& floorIndex = player_->GetCurrentFloor();
-
-            float floorHeight =
-                stage_->GetFloors()[floorIndex].height;
-
-            // カメラ候補の高さが階段の斜面より低いか
-            bool isInsideStair =
-                cameraCandidate.y <
-                (stair.height * (cameraDistance / stair.length)
-                    + stair.startPos.y);
-
-            // プレイヤーからカメラ候補へのベクトル
-            VECTOR3 playerToCamera =
-                VSub(cameraCandidate, playerPos);
-
-            // 階段の登り方向と長さを持つベクトル
-            VECTOR3 stairUpDir =
-                stair.upDir * stair.length;
-
-            float rate = 0.0f;
-            bool isStairBlocked = false;
-
-            // 前回の判定地点と階段との高さの差
-            float previousDiff = 0.0f;
-
-
-            //--------------------------------------------------
-            // 8. プレイヤーとカメラの間の階段を確認
-            //--------------------------------------------------
-
-            for (int i = 1; i <= CHECK_COUNT; ++i)
-            {
-                rate = static_cast<float>(i) / CHECK_COUNT;
-
-                // プレイヤーからカメラまでの判定地点
-                VECTOR3 check = VAdd(
-                    playerPos,
-                    VScale(playerToCamera, rate)
-                );
-
-                // 階段の範囲外なら次の地点を調べる
-                if (!collision_->IsInsideStair(check, stair))
-                {
-                    previousDiff = 0.0f;
-                    continue;
-                }
-
-                // 階段の始点から判定地点までの
-                // 登り方向に沿った距離を取得
-                float checkDistance = VDot(
-                    VSub(check, stair.startPos),
-                    stair.upDir
-                );
-
-                // 判定地点における階段の高さ
-                float stairY =
-                    stair.startPos.y +
-                    (stair.height * (checkDistance / stair.length));
-
-                // 判定地点と階段の高さの差
-                float diff = check.y - stairY;
-
-                // 高さの差の符号が変化した場合、
-                // 階段の斜面を貫通したと判定
-                if (diff * previousDiff < 0.0f)
-                {
-                    // 衝突する直前の地点まで戻す
-                    rate = static_cast<float>(i - 1) / CHECK_COUNT;
-
-                    offset = VScale(playerToCamera, rate);
-
-                    isStairBlocked = true;
-                    break;
-                }
-
-                // 次の判定に使用するため保存
-                previousDiff = diff;
-            }
-
-
-            //--------------------------------------------------
-            // 9. カメラ候補が階段より低い場合の高さ補正
-            //--------------------------------------------------
-
-          /*  if (!isStairBlocked && isInsideStair)
-            {
-                const int tile =
-                    stage_->GetMapNumber(x, z, floorIndex);
-
-                if (tile == STAIR_START_NUMBER ||
-                    tile == DOWN_STAIR_NUMBER)
-                {
-                    targetHeight_ =
-                        ON_STAIR_CAMERA_Y + ADDITIONAL_OFFSET;
-                }
-          }*/
+            continue;
         }
 
-        // 目標の高さまで補間
-        previousHeight_ = CameraLerp(
-            previousHeight_,
-            targetHeight_,
-            followRate
+        if (stair.length <= 0.0f)
+        {
+            continue;
+        }
+
+     
+
+       
+
+        // 階段の始点からカメラ候補までの距離
+        const float cameraDistance = VDot(
+            VSub(adjustedCameraCandidate, stair.startPos),
+            stair.upDir
         );
+        bool isInsideStair =
+            adjustedCameraCandidate.y <
+            (stair.height * (cameraDistance / stair.length)
+                + stair.startPos.y);
+
+        // 階段の登り方向と長さを持つベクトル
+
+        bool isStairBlocked = false;
+
+        // 前回の判定地点と階段との高さの差
+        float previousDiff = 0.0f;
+
+        //--------------------------------------------------
+        // 8. プレイヤーとカメラの間の階段を確認
+        //--------------------------------------------------
+   // 階段の傾斜ベクトル
+        VECTOR3 stairUpDir = stair.upDir * stair.length;
+        stairUpDir.y = stair.height;
+
+        // 横方向ベクトル
+        VECTOR3 right = VCross(
+            VGet(0.0f, 1.0f, 0.0f),
+            stair.upDir
+        );
+
+        // 階段の法線ベクトル
+        VECTOR3 normal = VNorm(VCross(stairUpDir, right));
+
+
+        float numerator = VDot(
+            normal,
+            VSub(stair.startPos, pivot)
+        );
+
+
+        float denominator = VDot(normal, playerToCamera);
+
+        if (std::abs(denominator) > 0.0001f)
+        {
+            float t = numerator / denominator;
+            const float MIN = 0.00001f;
+            // 線分の範囲内か確認
+            if (t > MIN && t <= nearestT)
+            {
+                // 交点までの相対座標
+                VECTOR3 hitOffset = VScale(playerToCamera, t);
+
+                // 交点のワールド座標
+                VECTOR3 hitPos = hitOffset + pivot;
+
+                // 階段の範囲内か確認
+                if (collision_->IsInsideStair(hitPos, stair))
+                {
+                    isStairBlocked = true;
+                    nearestT = t;
+                    nearestStair = &stair;
+                    nearestNormal = normal;
+                    //// カメラ方向の単位ベクトル
+                    //VECTOR3 dir = VNorm(playerToCamera);
+
+                    //// 戻す距離を制限
+                    //float marginDistance =
+                    //    (std::min)(CAMERA_RADIUS, VSize(hitOffset));
+
+                    //VECTOR3 margin = VScale(dir, marginDistance);
+
+                    //// 補正後のワールド座標
+                    //VECTOR3 correctedPos = VSub(hitPos, margin);
+
+                    //// プレイヤーからの相対座標に戻す
+                    //offset = VSub(correctedPos,playerPos);
+                }
+            }
+        }
+
     }
 
 
     //--------------------------------------------------
+ // 9. 階段によるカメラの高さ補正
+ //--------------------------------------------------
+
+    float targetStairHeight = 0.0f;
+
+    // 階段が視界を遮っている場合
+    if (nearestStair != nullptr)
+    {
+        targetStairHeight = (std::max)(
+            0.0f,
+            ON_STAIR_CAMERA_Y + ADDITIONAL_OFFSET - offset.y
+            );
+    }
+
+    // 上昇時と下降時で補間速度を変更
+    
+
+    const float stairFollowRate =
+        (targetStairHeight > stairCameraHeight_)
+        ? RAPID
+        : SLOW;
+
+    // 階段による追加の高さを補間
+    stairCameraHeight_ = CameraLerp(
+        stairCameraHeight_,
+        targetStairHeight,
+        stairFollowRate
+    );
+
+    // カメラの高さに反映
+    offset.y += stairCameraHeight_;
+    //--------------------------------------------------
     // 10. カメラの最終座標を決定
     //--------------------------------------------------
 
-    offset.y = previousHeight_;
+
 
     cameraPos = VAdd(playerPos, offset);
 
