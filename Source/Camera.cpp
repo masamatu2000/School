@@ -5,7 +5,7 @@
 
 namespace {
     // カメラの基本設定
-    const VECTOR3 PLAYER_TO_CAMERA = { 0.0f, 100.0f, -250.0f };
+    const VECTOR3 PLAYER_TO_CAMERA = { 0.0f, 100.0f, -160.0f };
     const float ABS_CAMERA = 5.0f;
     const float TARGET_CAMERA_SPEED = 0.01f;
     const float RAPID = 0.35f;
@@ -440,7 +440,7 @@ void Camera::Update()
     );
 
     // カメラが近いほど注視点を前方に移動
-    float lookAhead = 20.0f * (1.0f - currentRate_);
+    float lookAhead = 60.0f * (1.0f - currentRate_);
 
     if (lookAhead <= 5.0f)
     {
@@ -452,7 +452,7 @@ void Camera::Update()
         playerPos,
         VScale(forward, lookAhead)
     );
-
+    targetPos.y += 40;
     SetCameraPositionAndTarget_UpVecY(cameraPos, targetPos);
 
     // 最終的なカメラ座標を保存
