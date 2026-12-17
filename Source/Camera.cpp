@@ -5,7 +5,7 @@
 
 namespace {
     // カメラの基本設定
-    const VECTOR3 PLAYER_TO_CAMERA = { 0.0f, 100.0f, -160.0f };
+    const VECTOR3 PLAYER_TO_CAMERA = { 0.0f, 100.0f, -100.0f };
     const float ABS_CAMERA = 5.0f;
     const float TARGET_CAMERA_SPEED = 0.01f;
     const float RAPID = 0.35f;
@@ -388,7 +388,7 @@ void Camera::Update()
     }
 
 
-    //--------------------------------------------------
+ //--------------------------------------------------
  // 9. 階段によるカメラの高さ補正
  //--------------------------------------------------
 
@@ -440,7 +440,7 @@ void Camera::Update()
     );
 
     // カメラが近いほど注視点を前方に移動
-    float lookAhead = 60.0f * (1.0f - currentRate_);
+    float lookAhead = 60.0f * currentRate_;
 
     if (lookAhead <= 5.0f)
     {
@@ -453,6 +453,14 @@ void Camera::Update()
         VScale(forward, lookAhead)
     );
     targetPos.y += 40;
+    //プレイヤーが階段　に乗っているときはカメラの注視点はプレイヤーの前方ちょい先に向くようにしたい
+    if (stairIndex != NONE_STAIR)
+    {
+        MATRIX PlayerRotY = MGetRotY(player_->GetRotationY()*DegToRad);
+        VECTOR3 playerforward = VTransform(VGet(0.0f, 0.0f, 1.0f), PlayerRotY);
+        const float forwordScale=10.0f;
+        targetPos = VAdd(playerPos , VScale(playerforward,forwordScale));
+    }
     SetCameraPositionAndTarget_UpVecY(cameraPos, targetPos);
 
     // 最終的なカメラ座標を保存
