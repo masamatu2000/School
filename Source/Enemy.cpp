@@ -2,6 +2,9 @@
 #include"Player.h"
 #include"Stage.h"
 #include"Camera.h"
+#include"EnemyState.h"
+#include"EnemyPatrolState.h"
+#include"EnemyAttentionState.h"
 namespace {
 	const float WAIT_TIMER = 180.0f;
 	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
@@ -28,19 +31,18 @@ Enemy::Enemy(const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair)
 	currentFloor_ = floorIndex;
 	CanUseStair_ = CanUseStair;
 
-	patrolPoints_.clear();
+
 	stage_ = FindGameObject<Stage>();
 	player_ = FindGameObject<Player>();
 	camera_ = FindGameObject<Camera>();
 	// 以下、既存の状態やタイマーの初期化
-	state_ = EnemyState::Patrol;
-	patrolState_ = PatrolState::Moving;
+	
 	dir_ = VECTOR3{ 0.0f, 0.0f, 0.0f };
 	forward = VECTOR3{ 0.0f,0.0f,1.0f };
 	angleY_ = 0.0f;
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
-	Discoveredamount_ = 0.0f;
+
 	FindPlayerRun = false;
 	hModel_ = MV1LoadModel("Assets/Model/Teacher.mv1");
 	// Enemy のコンストラクタ内。MV1LoadModel の成功確認の直後
@@ -69,29 +71,12 @@ void Enemy::Update()
 	{
 		camera_ = FindGameObject<Camera>();
 	}
-	switch (state_)
+	//Stateパターン
+	if (currentState_ != nullptr)
 	{
-	case EnemyState::None:
-		break;
-	case EnemyState::Patrol:
-		UpdatePatrol();
-
-		break;
-	case EnemyState::Attention:
-		UpdateAttention();
-		ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
-		break;
-	case EnemyState::Angry:
-		UpdateAngry();
-		break;
-	case EnemyState::Return:
-		UpdateReturning();
-		break;
-	case EnemyState::Max:
-		break;
-	default:
-		break;
+		currentState_->Update(*this);
 	}
+
 	UpdateAnimation();
 }
 
@@ -181,101 +166,247 @@ void Enemy::Draw()
 		currentAngle += PerAngle;
 	}
 
-	DrawAngryGauge();
+	DrawAngryGauge(attention_.GetDiscoveredAmount());
 
 }
 
-void Enemy::UpdatePatrol()
-{
-	switch (patrolState_)
-	{
-	case PatrolState::Moving:
-	{
-		ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
-		VECTOR3 playerpos = player_->GetPosition();
-		VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
-		MATRIX rotation = MGetRotY(angleY_ * DegToRad);
-		forward = VTransformSR(
-			VGet(0.0f, 0.0f, 1.0f),
-			rotation
-		);
 
-		float dot = VDot(toplayer.Normalize(), forward.Normalize());
-		float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
-		float targetRate = 0.0f;
-		VECTOR3 checkPos;
-		const bool NEAR_PLAYER = (distance <= CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS);
-		const bool CAN_SIGHTNESS = (dot >= cosf(SIGHT_ANGLE * DegToRad));
-		if (NEAR_PLAYER && CAN_SIGHTNESS)
+
+void Enemy::ChangeState(EnemyBehaviour nextBe)
+{
+	if (currentState_ != nullptr&&nextBe==behaviour_)
+		return;
+
+	EnemyState* next = nullptr;
+
+	switch (nextBe)
+	{
+	case EnemyBehaviour::Patrol:
+		next = &patrol_;
+		break;
+
+	case EnemyBehaviour::Attention:
+		next = &attention_;
+		break;
+
+	case EnemyBehaviour::Angry:
+		next = &angry_;
+		break;
+
+	case EnemyBehaviour::Return:
+		next = &return_;
+		break;
+
+	default:
+		return;
+	}
+
+	if (currentState_ != nullptr)
+		currentState_->Exit(*this);
+
+	behaviour_ = nextBe;
+	currentState_ = next;
+
+	currentState_->Enter(*this);
+}
+
+
+
+//bool Enemy::Move(const VECTOR3& targetPos)
+//{
+//	/*VECTOR3 playerpos = player_->GetPosition();
+//	VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
+//	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
+//	forward = VTransformSR(
+//		VGet(0.0f, 0.0f, 1.0f),
+//		rotation
+//	);
+//
+//	float dot = VDot(toplayer.Normalize(), forward.Normalize());
+//	float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
+//	float targetRate = 0.0f;
+//	VECTOR3 checkPos;
+//	const bool NEAR_PLAYER = (distance <= CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS);
+//	const bool CAN_SIGHTNESS = (dot >= cosf(SIGHT_ANGLE * DegToRad));
+//	if (NEAR_PLAYER && CAN_SIGHTNESS)
+//	{
+//		bool IsCollisionWall = false;
+//		for (int i = 1; i <= CHECK_COUNT; ++i)
+//		{
+//			targetRate = static_cast<float>(i) / CHECK_COUNT;
+//			checkPos = VAdd(pos_, VScale(toplayer, targetRate));
+//			int x = 0, z = 0;
+//			stage_->PosToMap(checkPos, x, z, currentFloor_);
+//			if (stage_->GetMapNumber(x, z, currentFloor_) == WALL)
+//			{
+//				IsCollisionWall = true;
+//				break;
+//			}
+//		}
+//		if (!IsCollisionWall)
+//		{
+//			ChangeState(EnemyBehaviour::Attention);
+//		}
+//	}
+//	if (patrolPoints_.empty())
+//	{
+//		patrolPoints_ = stage_->Navigation(pos_, currentFloor_, CanUseStair_);
+//		currentPointIndex_ = 0;
+//	}*/
+//
+//	
+//}
+
+bool Enemy::MoveTo(const VECTOR3& targetPos)
+{
+	VECTOR3 distance = VSub(targetPos, pos_);
+	if (distance.Size() < 1.0f)
+	{
+		return true;
+	}
+	dir_ = dir_ + distance.Normalize();
+	float angleRad = atan2f(distance.x, distance.z);
+	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
+	angleY_ += ROTATESPEED;
+	angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+	pos_ = pos_ + dir_ * MOVESPEED;
+	dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
+	return false;
+}
+bool Enemy::CanSeePlayer()
+{
+	VECTOR3 playerpos = player_->GetPosition();
+	VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
+	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
+	forward = VTransformSR(
+		VGet(0.0f, 0.0f, 1.0f),
+		rotation
+	);
+
+	float dot = VDot(toplayer.Normalize(), forward.Normalize());
+	float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
+	float targetRate = 0.0f;
+	VECTOR3 checkPos;
+	const bool NEAR_PLAYER = (distance <= CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS);
+	const bool CAN_SIGHTNESS = (dot >= cosf(SIGHT_ANGLE * DegToRad));
+	if (NEAR_PLAYER && CAN_SIGHTNESS)
+	{
+		bool IsCollisionWall = false;
+		for (int i = 1; i <= CHECK_COUNT; ++i)
 		{
-			bool IsCollisionWall = false;
-			for (int i = 1; i <= CHECK_COUNT; ++i)
+			targetRate = static_cast<float>(i) / CHECK_COUNT;
+			checkPos = VAdd(pos_, VScale(toplayer, targetRate));
+			int x = 0, z = 0;
+			stage_->PosToMap(checkPos, x, z, currentFloor_);
+			if (stage_->GetMapNumber(x, z, currentFloor_) == WALL)
 			{
-				targetRate = static_cast<float>(i) / CHECK_COUNT;
-				checkPos = VAdd(pos_, VScale(toplayer, targetRate));
-				int x = 0, z = 0;
-				stage_->PosToMap(checkPos, x, z, currentFloor_);
-				if (stage_->GetMapNumber(x, z, currentFloor_) == WALL)
-				{
-					IsCollisionWall = true;
-					break;
-				}
-			}
-			if (!IsCollisionWall)
-			{
-				state_ = EnemyState::Attention;
-			}
-		}
-		if (patrolPoints_.empty())
-		{
-			patrolPoints_ = stage_->Navigation(pos_, currentFloor_, CanUseStair_);
-			currentPointIndex_ = 0;
-		}
-		else
-		{
-			stage_ = FindGameObject<Stage>();
-		}
-		if (patrolPoints_.size() > 0) {
-			VECTOR3 targetPoint = patrolPoints_[currentPointIndex_];
-			VECTOR3 distance = VSub(targetPoint, pos_);
-			if (distance.Size() < 1.0f)
-			{
-				++currentPointIndex_;
-				if (currentPointIndex_ >= patrolPoints_.size()) {
-					ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
-					patrolState_ = PatrolState::Waiting;
-					currentPointIndex_ = 0;
-				}
+				IsCollisionWall = true;
 				break;
 			}
-			dir_ = dir_ + distance.Normalize();
-			float angleRad = atan2f(distance.x, distance.z);
-			targetAngleY_ = angleRad * (180.0f / DX_PI_F);
-			angleY_ += ROTATESPEED;
-
-			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
-
-			pos_ = pos_ + dir_ * MOVESPEED;
-			dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
 		}
-		break;
-	}
-	case PatrolState::Waiting:
-		++waitTimer_;
-		if (waitTimer_ >= WAIT_TIMER)
+		if (!IsCollisionWall)
 		{
-			// 今来た道を逆順にする
-			std::reverse(patrolPoints_.begin(), patrolPoints_.end());
-
-			currentPointIndex_ = 0;
-			waitTimer_ = 0;
-			patrolState_ = PatrolState::Moving;
+			return true;
 		}
-		break;
-	default:
-		break;
 	}
+	return false;
 }
+std::vector<VECTOR3> Enemy::GetPatrolPoints()
+{
+	return stage_->Navigation(pos_, currentFloor_, CanUseStair_);
+}
+
+//void Enemy::UpdatePatrol()
+//{
+//	switch (patrolState_)
+//	{
+//	case PatrolState::Moving:
+//	{
+//		ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
+//		VECTOR3 playerpos = player_->GetPosition();
+//		VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
+//		MATRIX rotation = MGetRotY(angleY_ * DegToRad);
+//		forward = VTransformSR(
+//			VGet(0.0f, 0.0f, 1.0f),
+//			rotation
+//		);
+//
+//		float dot = VDot(toplayer.Normalize(), forward.Normalize());
+//		float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
+//		float targetRate = 0.0f;
+//		VECTOR3 checkPos;
+//		const bool NEAR_PLAYER = (distance <= CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS);
+//		const bool CAN_SIGHTNESS = (dot >= cosf(SIGHT_ANGLE * DegToRad));
+//		if (NEAR_PLAYER && CAN_SIGHTNESS)
+//		{
+//			bool IsCollisionWall = false;
+//			for (int i = 1; i <= CHECK_COUNT; ++i)
+//			{
+//				targetRate = static_cast<float>(i) / CHECK_COUNT;
+//				checkPos = VAdd(pos_, VScale(toplayer, targetRate));
+//				int x = 0, z = 0;
+//				stage_->PosToMap(checkPos, x, z, currentFloor_);
+//				if (stage_->GetMapNumber(x, z, currentFloor_) == WALL)
+//				{
+//					IsCollisionWall = true;
+//					break;
+//				}
+//			}
+//			if (!IsCollisionWall)
+//			{
+//				state_ = EnemyState::Attention;
+//			}
+//		}
+//		if (patrolPoints_.empty())
+//		{
+//			patrolPoints_ = stage_->Navigation(pos_, currentFloor_, CanUseStair_);
+//			currentPointIndex_ = 0;
+//		}
+//		else
+//		{
+//			stage_ = FindGameObject<Stage>();
+//		}
+//		if (patrolPoints_.size() > 0) {
+//			VECTOR3 targetPoint = patrolPoints_[currentPointIndex_];
+//			VECTOR3 distance = VSub(targetPoint, pos_);
+//			if (distance.Size() < 1.0f)
+//			{
+//				++currentPointIndex_;
+//				if (currentPointIndex_ >= patrolPoints_.size()) {
+//					ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
+//					patrolState_ = PatrolState::Waiting;
+//					currentPointIndex_ = 0;
+//				}
+//				break;
+//			}
+//			dir_ = dir_ + distance.Normalize();
+//			float angleRad = atan2f(distance.x, distance.z);
+//			targetAngleY_ = angleRad * (180.0f / DX_PI_F);
+//			angleY_ += ROTATESPEED;
+//
+//			angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+//
+//			pos_ = pos_ + dir_ * MOVESPEED;
+//			dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
+//		}
+//		break;
+//	}
+//	case PatrolState::Waiting:
+//		++waitTimer_;
+//		if (waitTimer_ >= WAIT_TIMER)
+//		{
+//			// 今来た道を逆順にする
+//			std::reverse(patrolPoints_.begin(), patrolPoints_.end());
+//
+//			currentPointIndex_ = 0;
+//			waitTimer_ = 0;
+//			patrolState_ = PatrolState::Moving;
+//		}
+//		break;
+//	default:
+//		break;
+//	}
+//}
 
 void Enemy::UpdateAttention()
 {
@@ -320,12 +451,8 @@ void Enemy::UpdateAngry()
 
 }
 
-bool Enemy::MoveTo(const VECTOR& targetPos)
-{
-	return false;
-}
 
-void Enemy::DrawAngryGauge()
+void Enemy::DrawAngryGauge(float GaugeRate)
 {
 	//怒りゲージの描画(ビルボード)
 	VECTOR3 toCamera = VSub(camera_->GetPosition(), pos_);
@@ -342,8 +469,8 @@ void Enemy::DrawAngryGauge()
 	VECTOR3 topRight = VAdd(center, VAdd(up, right));
 	VECTOR3 bottomRight = VSub(VAdd(center, right), up);//center+right-up
 	// 右側のX座標を怒りゲージの割合に応じて補間
-	VECTOR3 gaugeTopRight = Lerp(topLeft, topRight, Discoveredamount_);
-	VECTOR3 gaugeBottomRight = Lerp(bottomLeft, bottomRight, Discoveredamount_);
+	VECTOR3 gaugeTopRight = Lerp(topLeft, topRight, GaugeRate);
+	VECTOR3 gaugeBottomRight = Lerp(bottomLeft, bottomRight, GaugeRate);
 	//黒色ゲージ表示
 	DrawTriangle3D(topLeft, topRight, bottomLeft, GetColor(0, 0, 0), TRUE);
 	DrawTriangle3D(bottomLeft, topRight, bottomRight, GetColor(0, 0, 0), TRUE);

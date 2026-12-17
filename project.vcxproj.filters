@@ -77,13 +77,25 @@
     <ClCompile Include="Source\Player.cpp">
       <Filter>PlayScene</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Stage.cpp" />
-    <ClCompile Include="Source\ResultScene.cpp" />
-    <ClCompile Include="Source\Camera.cpp" />
     <ClCompile Include="Source\Guide.cpp">
       <Filter>PlayScene</Filter>
     </ClCompile>
-    <ClCompile Include="Source\StageCollision.cpp" />
+    <ClCompile Include="Source\ResultScene.cpp">
+      <Filter>ResultScene</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Stage.cpp">
+      <Filter>PlaySceneConfiger</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\StageCollision.cpp">
+      <Filter>PlaySceneConfiger</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Camera.cpp">
+      <Filter>PlaySceneConfiger</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\EnemyPatrolState.cpp">
+      <Filter>PlayScene</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\EnemyAttentionState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Screen.h" />
@@ -178,15 +190,32 @@
     <ClInclude Include="Source\Enemy.h">
       <Filter>PlayScene</Filter>
     </ClInclude>
-    <ClInclude Include="Source\ResultScene.h" />
-    <ClInclude Include="Source\Camera.h" />
-    <ClInclude Include="Source\StageData.h" />
     <ClInclude Include="Source\Guide.h">
       <Filter>PlayScene</Filter>
     </ClInclude>
-    <ClInclude Include="Source\StageCollision.h" />
     <ClInclude Include="Source\Stage.h">
       <Filter>StageSelectScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\ResultScene.h">
+      <Filter>ResultScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\StageData.h">
+      <Filter>PlaySceneConfiger</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\StageCollision.h">
+      <Filter>PlaySceneConfiger</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Camera.h">
+      <Filter>PlaySceneConfiger</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\EnemyPatrolState.h">
+      <Filter>PlayScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\EnemyState.h">
+      <Filter>PlayScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\EnemyAttentionState.h">
+      <Filter>PlayScene</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -210,6 +239,12 @@
     </Filter>
     <Filter Include="StageSelectScene">
       <UniqueIdentifier>{ef955276-694d-48b4-af8a-1ec0f6c5de71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ResultScene">
+      <UniqueIdentifier>{cdbbba93-250d-4df6-8194-f26efbb2ed78}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PlaySceneConfiger">
+      <UniqueIdentifier>{8540e5d5-0950-4e57-afb9-770b0b3776a5}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

@@ -1,14 +1,10 @@
 #pragma once
 #include"Character.h"
+
 #include<vector>
-enum class EnemyState {
-	None,
-	Patrol,// 巡回
-	Attention,// プレイヤーへの注目
-	Angry,// 走っているプレイヤーへのデバフ(制限時間減少)
-	Return,// 元の位置に戻る
-	Max
-};
+class EnemyState;
+class EnemyPatrolState;
+class EnemyAttentionState;
 enum class EnemyAnimation
 {
 	Idle = 2,
@@ -20,6 +16,14 @@ enum class PatrolState
 	Moving,     // 巡回地点へ移動
 	Waiting     // 巡回地点で待機
 };
+enum class EnemyBehaviour
+{
+	Patrol,
+	Attention,
+	Angry,
+	Return,
+	MAX
+};
 class Player;
 class Stage;
 class Camera;
@@ -30,20 +34,29 @@ public:
 	void Update()override;
 	void Draw()override;
 	bool DidFindPlayerRunning() { return FindPlayerRun; }
-	EnemyState GetState() { return state_; }
-	float GetAngryGauge() {return Discoveredamount_;}
+	bool CanSeePlayer();
+	//EnemyState GetState() { return state_; }
+	//float GetAngryGauge() {return Discoveredamount_;}
+	void ChangeState(EnemyBehaviour nextBe);
+	int GetCurrentPointIndex() { return currentPointIndex_; }
+	void SetCurrentPointIndex(int index) { currentPointIndex_ = index; }
+	bool MoveTo(const VECTOR3& targetPos);
+	std::vector<VECTOR3>GetPatrolPoints();
 private:
 	void UpdatePatrol();                 // 巡回処理
 	void UpdateAttention();              // プレイヤーへの注目処理
 	void UpdateReturning();              // 復帰処理
 	void UpdateAngry();
-	bool MoveTo(const VECTOR& targetPos); // 目的地へ移動
-	void DrawAngryGauge();
+
+	void DrawAngryGauge(float GaugeRate);
 private:
 	float targetAngleY_;//目標の回転角度
-	EnemyState state_;
-	PatrolState patrolState_;
-	std::vector<VECTOR3> patrolPoints_;// 巡回地点の座標
+	EnemyPatrolState patrol_;
+	EnemyAttentionState attention_;
+	EnemyState* currentState_;
+	EnemyBehaviour behaviour_;
+	//PatrolState patrolState_;
+	
 	int currentPointIndex_;
 	float waitTimer_;// 待機時間のタイマ－
 	Player* player_ = nullptr;
@@ -51,6 +64,6 @@ private:
 	bool FindPlayerRun;
 	bool CanUseStair_;
 	VECTOR3 forward;
-	float Discoveredamount_;
+
 	Camera* camera_ =nullptr;
 };
