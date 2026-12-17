@@ -5,7 +5,7 @@
 namespace {
 	const float WAIT_TIMER = 180.0f;
 	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
-	const float MOVESPEED = 1.0f;
+	const float MOVESPEED = 2.5f;
 	const float ROTATESPEED = 0.01f;
 	const float TURN_RATE = 0.1f;
 	const float CAN_FIND_PLAYER_DIS = 200.0f;

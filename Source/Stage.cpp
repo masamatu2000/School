@@ -28,7 +28,7 @@ Stage::Stage()
     LoadFloors();
     // Stageの初期化時に1回
     classroomModel_ = MV1LoadModel("Assets/Model/ClassRoom.mv1");
-    MV1SetScale(classroomModel_, VGet(230.0f, 180.0f, 230.0f));
+    MV1SetScale(classroomModel_, VGet(400.0f, 180.0f, 400.0f));
     // マテリアルの数を取得
     int materialNum = MV1GetMaterialNum(classroomModel_);
 

@@ -5,8 +5,8 @@
 #include"Camera.h"
 #include<cmath>
 namespace {
-	const float NORMAL_SPEED = 1.0f;
-	const float DASH_SPEED = 3.0f;
+	const float NORMAL_SPEED = 2.0f;
+	const float DASH_SPEED = 5.0f;
 	const float GRAVITY = 9.8f/60.0f;
 	const float PLAYER_RADIUS = 20.0f;
 	const int CAMERA_SPACE = 10.0f;
