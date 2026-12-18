@@ -31,7 +31,9 @@ PlayScene::PlayScene()
 	ChangeLightTypeDir(VNorm(VGet(0.5f, -1.0f, 0.5f)));
 
 	// 環境光
-	SetGlobalAmbientLight(GetColorF(0.3f, 0.3f, 0.3f, 1.0f));
+	SetGlobalAmbientLight(
+		GetColorF(0.5f, 0.5f, 0.5f, 1.0f)
+	);
 	SetLightAmbColor(GetColorF(0.1f, 0.1f, 0.1f, 1.0f));
 
 	// 拡散光

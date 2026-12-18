@@ -283,7 +283,7 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
 
     VECTOR3 minPos = PositionOptimizer(x, z, floor);
     const VECTOR3 center = GetCellCenter(x, z, floor);
-    const unsigned int ceilingColor = GetColor(80, 80, 80);
+    const unsigned int ceilingColor = GetColor(150, 150, 150);
     const unsigned int blockColor = GetColor(255, 255, 255);
 
     const int nextFloorIndex = floorIndex + 1;
