@@ -10,5 +10,5 @@ public:
 	void Exit(Enemy& enemy) override;
 	float GetDiscoveredAmount() const { return DiscoveredAmount_; };
 private:
-	float DiscoveredAmount_;
+	float DiscoveredAmount_=0;
 };

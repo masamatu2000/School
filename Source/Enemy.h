@@ -33,7 +33,7 @@ public:
 	~Enemy();
 	void Update()override;
 	void Draw()override;
-	bool DidFindPlayerRunning() { return FindPlayerRun; }
+	bool FindPlayerRunning();
 	bool CanSeePlayer();
 	//EnemyState GetState() { return state_; }
 	//float GetAngryGauge() {return Discoveredamount_;}
@@ -42,12 +42,13 @@ public:
 	void SetCurrentPointIndex(int index) { currentPointIndex_ = index; }
 	bool MoveTo(const VECTOR3& targetPos);
 	std::vector<VECTOR3>GetPatrolPoints();
+	VECTOR3 GetPlayerPosition() const;
+	void RotateTo(const VECTOR3& targetPos);
 private:
 	void UpdatePatrol();                 // 巡回処理
 	void UpdateAttention();              // プレイヤーへの注目処理
 	void UpdateReturning();              // 復帰処理
 	void UpdateAngry();
-
 	void DrawAngryGauge(float GaugeRate);
 private:
 	float targetAngleY_;//目標の回転角度
@@ -61,7 +62,6 @@ private:
 	float waitTimer_;// 待機時間のタイマ－
 	Player* player_ = nullptr;
 	Stage* stage_ = nullptr;
-	bool FindPlayerRun;
 	bool CanUseStair_;
 	VECTOR3 forward;
 

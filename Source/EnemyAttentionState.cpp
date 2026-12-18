@@ -1,5 +1,9 @@
 #include "EnemyAttentionState.h"
 #include"Enemy.h"
+constexpr float FPS = 60.0f;
+constexpr float ANGRY_TIME = 3.0f;
+
+constexpr float ANGRY_GAUGE_INCREASE = 1.0f / (FPS * ANGRY_TIME);
 EnemyAttentionState::EnemyAttentionState()
 {
 }
@@ -7,7 +11,6 @@ EnemyAttentionState::EnemyAttentionState()
 void EnemyAttentionState::Enter(Enemy& enemy)
 {
 	enemy.ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
-	DiscoveredAmount_ = 0;
 }
 
 void EnemyAttentionState::Update(Enemy& enemy)
@@ -16,6 +19,16 @@ void EnemyAttentionState::Update(Enemy& enemy)
 	{
 		enemy.ChangeState(EnemyBehaviour::Patrol);
 		return;
+	}
+	enemy.RotateTo(enemy.GetPlayerPosition());
+	if (enemy.FindPlayerRunning())
+	{
+		DiscoveredAmount_ += ANGRY_GAUGE_INCREASE;
+	}
+	if (DiscoveredAmount_ >= 1.0f)
+	{
+		DiscoveredAmount_ = 0.0f;
+		enemy.ChangeState(EnemyBehaviour::Angry);
 	}
 }
 

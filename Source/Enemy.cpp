@@ -43,7 +43,6 @@ Enemy::Enemy(const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair)
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
 
-	FindPlayerRun = false;
 	hModel_ = MV1LoadModel("Assets/Model/Teacher.mv1");
 	// Enemy のコンストラクタ内。MV1LoadModel の成功確認の直後
 	ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
@@ -170,6 +169,11 @@ void Enemy::Draw()
 
 }
 
+bool Enemy::FindPlayerRunning()
+{
+	return player_->IsDashing();
+}
+
 
 
 void Enemy::ChangeState(EnemyBehaviour nextBe)
@@ -265,24 +269,21 @@ bool Enemy::MoveTo(const VECTOR3& targetPos)
 		return true;
 	}
 	dir_ = dir_ + distance.Normalize();
-	float angleRad = atan2f(distance.x, distance.z);
-	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
-	angleY_ += ROTATESPEED;
-	angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+	RotateTo(targetPos);
 	pos_ = pos_ + dir_ * MOVESPEED;
 	dir_ = VECTOR3{ 0.0f,0.0f,0.0f };
+	
 	return false;
 }
 bool Enemy::CanSeePlayer()
 {
-	VECTOR3 playerpos = player_->GetPosition();
+	VECTOR3 playerpos = GetPlayerPosition();
 	VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
 	MATRIX rotation = MGetRotY(angleY_ * DegToRad);
 	forward = VTransformSR(
 		VGet(0.0f, 0.0f, 1.0f),
 		rotation
 	);
-
 	float dot = VDot(toplayer.Normalize(), forward.Normalize());
 	float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
 	float targetRate = 0.0f;
@@ -291,7 +292,6 @@ bool Enemy::CanSeePlayer()
 	const bool CAN_SIGHTNESS = (dot >= cosf(SIGHT_ANGLE * DegToRad));
 	if (NEAR_PLAYER && CAN_SIGHTNESS)
 	{
-		bool IsCollisionWall = false;
 		for (int i = 1; i <= CHECK_COUNT; ++i)
 		{
 			targetRate = static_cast<float>(i) / CHECK_COUNT;
@@ -300,20 +300,27 @@ bool Enemy::CanSeePlayer()
 			stage_->PosToMap(checkPos, x, z, currentFloor_);
 			if (stage_->GetMapNumber(x, z, currentFloor_) == WALL)
 			{
-				IsCollisionWall = true;
-				break;
+				return false;
 			}
 		}
-		if (!IsCollisionWall)
-		{
-			return true;
-		}
+		return true;
 	}
-	return false;
+	else
+	{
+		return false;
+	}
 }
 std::vector<VECTOR3> Enemy::GetPatrolPoints()
 {
 	return stage_->Navigation(pos_, currentFloor_, CanUseStair_);
+}
+
+VECTOR3 Enemy::GetPlayerPosition() const
+{
+	//Player* player = FindGameObject<Player>();
+	VECTOR3 playerPos = {};
+	if(player_) playerPos = player_->GetPosition();
+	return playerPos;
 }
 
 //void Enemy::UpdatePatrol()
@@ -408,36 +415,36 @@ std::vector<VECTOR3> Enemy::GetPatrolPoints()
 //	}
 //}
 
-void Enemy::UpdateAttention()
-{
-	VECTOR3 playerpos = player_->GetPosition();
-	VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
-	float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
-	if (distance > CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS)
-	{
-		state_ = EnemyState::Patrol;
-		FindPlayerRun = false;
-		return;
-	}
-	if (player_->IsDashing())
-	{
-		// プレイヤーがダッシュ中なら怒りゲージを増加させる
-		Discoveredamount_ += ANGRY_GAUGE_INCREASE;
-		Discoveredamount_ = Lerp(Discoveredamount_, 1.0f, 0.1f);
-		FindPlayerRun = true;
-		if (Discoveredamount_ >= 1.0f) {
-			Discoveredamount_ = 0.0f;
-		}
-	}
-	float angleRad = atan2f(toplayer.x, toplayer.z);
-	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
-	angleY_ += ROTATESPEED;
-	angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
-	forward = VTransformSR(
-		VGet(0.0f, 0.0f, 1.0f),
-		MGetRotY(angleY_ * DegToRad)
-	);
-}
+//void Enemy::UpdateAttention()
+//{
+//	VECTOR3 playerpos = player_->GetPosition();
+//	VECTOR3 toplayer = { playerpos.x - pos_.x,playerpos.y - pos_.y,playerpos.z - pos_.z };
+//	float distance = powf(toplayer.x, 2) + powf(toplayer.y, 2) + powf(toplayer.z, 2);
+//	if (distance > CAN_FIND_PLAYER_DIS * CAN_FIND_PLAYER_DIS)
+//	{
+//		state_ = EnemyState::Patrol;
+//		FindPlayerRun = false;
+//		return;
+//	}
+//	if (player_->IsDashing())
+//	{
+//		// プレイヤーがダッシュ中なら怒りゲージを増加させる
+//		Discoveredamount_ += ANGRY_GAUGE_INCREASE;
+//		Discoveredamount_ = Lerp(Discoveredamount_, 1.0f, 0.1f);
+//		FindPlayerRun = true;
+//		if (Discoveredamount_ >= 1.0f) {
+//			Discoveredamount_ = 0.0f;
+//		}
+//	}
+//	float angleRad = atan2f(toplayer.x, toplayer.z);
+//	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
+//	angleY_ += ROTATESPEED;
+//	angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+//	forward = VTransformSR(
+//		VGet(0.0f, 0.0f, 1.0f),
+//		MGetRotY(angleY_ * DegToRad)
+//	);
+//}
 
 void Enemy::UpdateReturning()
 {
@@ -449,6 +456,19 @@ void Enemy::UpdateAngry()
 {
 
 
+}
+
+void Enemy::RotateTo(const VECTOR3& targetPos)
+{
+	VECTOR3 toTarget = { targetPos.x - pos_.x,targetPos.y - pos_.y,targetPos.z - pos_.z };
+	float angleRad = atan2f(toTarget.x, toTarget.z);
+	targetAngleY_ = angleRad * (180.0f / DX_PI_F);
+	//angleY_ += ROTATESPEED;
+	angleY_ = Lerp(angleY_, AngleOptimizer(angleY_, targetAngleY_), TURN_RATE);
+	forward = VTransformSR(
+		VGet(0.0f, 0.0f, 1.0f),
+		MGetRotY(angleY_ * DegToRad)
+	);
 }
 
 
