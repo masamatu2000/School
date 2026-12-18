@@ -217,14 +217,23 @@ void Stage::SelectRandomGoal()
 
 void Stage::Draw()
 {
-    for (const auto& floor : floors_)
-    {
-        for (int i = 0;i < floors_.size();i++)
-        {
-            DrawFloor(floors_[i], i);
-        }
+    SetUseLighting(TRUE);
 
+    MATERIALPARAM material{};
+    material.Diffuse = GetColorF(1.0f, 1.0f, 1.0f, 1.0f);
+    material.Ambient = GetColorF(0.6f, 0.6f, 0.6f, 1.0f);
+    material.Specular = GetColorF(0.0f, 0.0f, 0.0f, 1.0f);
+    material.Emissive = GetColorF(0.0f, 0.0f, 0.0f, 0.0f);
+    material.Power = 20.0f;
+
+    SetMaterialParam(material);
+    SetMaterialUseVertDifColor(TRUE);
+
+    for (int i = 0; i < static_cast<int>(floors_.size()); i++)
+    {
+        DrawFloor(floors_[i], i);
     }
+
     DrawStairs();
     DrawStairLanding();
     DrawGuide();
@@ -301,9 +310,13 @@ void Stage::DrawCellBlock(const FloorData& floor, int x, int z,
                 minPos.x + BOX_SIZE, ceilingBottomY + CEILING_THICKNESS,
                 minPos.z + BOX_SIZE);
 
-            SetUseLighting(FALSE);
-            DrawCube3D(ceilingMin, ceilingMax, ceilingColor, ceilingColor, TRUE);
-            SetUseLighting(TRUE);
+            DrawCube3D(
+                ceilingMin,
+                ceilingMax,
+                ceilingColor,
+                GetColor(0, 0, 0),
+                TRUE
+            );
         }
         return;
     }
@@ -380,8 +393,9 @@ void Stage::DrawGuide()
         VECTOR3 minPos = VGet(point.x - halfSize, guideY, point.z - halfSize);
 
         VECTOR3 maxPos = VGet(point.x + halfSize, guideY + 0.2f, point.z + halfSize);
-
+        SetUseSpecular(FALSE);
         DrawCube3D(minPos, maxPos, GetColor(255, 220, 0), GetColor(255, 220, 0), TRUE);
+        SetUseSpecular(TRUE);
     }
 }
 
@@ -424,7 +438,10 @@ void Stage::DrawStairs()
             const VECTOR3 maxPos = VGet(center.x + halfX, topY, center.z + halfZ);
 
             // 段の境界が見やすいように枠線を付ける
-            DrawCube3D(minPos, maxPos, GetColor(180, 180, 190), GetColor(70, 70, 80), TRUE);
+            DrawCube3D(minPos, maxPos,
+                GetColor(180, 180, 190),
+                GetColor(0, 0, 0),
+                TRUE);
         }
     }
 }
@@ -439,7 +456,10 @@ void Stage::DrawStairLanding()
 
         VECTOR3 maxPos = VGet(pos.x + halfSize, pos.y, pos.z + halfSize);
 
-        DrawCube3D(minPos, maxPos, GetColor(180, 180, 190), GetColor(70, 70, 80), TRUE);
+        DrawCube3D(minPos, maxPos,
+            GetColor(180, 180, 190),
+            GetColor(0, 0, 0),
+            TRUE);
     }
 }
 

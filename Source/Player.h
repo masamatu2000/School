@@ -21,6 +21,7 @@ public:
 	bool IsDashing(){ return IsDashed_; }
 	bool DidArrivalGoal() { return IsGoal_; }
 	void DrawSpeedLines();
+	void DrawShadows();
 	int GetStairIndex() const { return stairIndex_; }
 private:
 	bool IsDashed_;
@@ -31,4 +32,6 @@ private:
 	Camera* camera_;
 	float targetAngle_;
 	int stairIndex_ = -1;
+	int shadowHandle_ = -1;
+	float  groundHeight_;
 };

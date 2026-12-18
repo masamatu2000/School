@@ -42,6 +42,7 @@ Enemy::Enemy(const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair)
 	waitTimer_ = 0;
 	
 	hModel_ = MV1LoadModel("Assets/Model/Teacher.mv1");
+	SetupModelMaterial(hModel_);
 	// Enemy のコンストラクタ内。MV1LoadModel の成功確認の直後
 	ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
 	currentState_ = &patrol_;

@@ -24,7 +24,21 @@ PlayScene::PlayScene()
 	AttentionImage_ = LoadGraph("Assets/Model/Attention.png");
 	RedEffectCounter_ = 0;
 	// 光が直接当たらない面にも、弱い環境光を当てる
-	SetGlobalAmbientLight(GetColorF(0.4f, 0.4f, 0.4f, 1.0f));
+	SetUseLighting(TRUE);
+	SetLightEnable(TRUE);
+
+	// 斜め上から光を当てる
+	ChangeLightTypeDir(VNorm(VGet(0.5f, -1.0f, 0.5f)));
+
+	// 環境光
+	SetGlobalAmbientLight(GetColorF(0.3f, 0.3f, 0.3f, 1.0f));
+	SetLightAmbColor(GetColorF(0.1f, 0.1f, 0.1f, 1.0f));
+
+	// 拡散光
+	SetLightDifColor(GetColorF(0.7f, 0.7f, 0.7f, 1.0f));
+
+	// 鏡面反射光（まずは無効にして確認）
+	SetLightSpcColor(GetColorF(0.0f, 0.0f, 0.0f, 1.0f));
 
 }
 

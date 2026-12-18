@@ -17,6 +17,7 @@ public:
 	float AngleOptimizer(float currentAngle, float targetAngle);
 	float Lerp(float start, float end, float t);
 	VECTOR3 Lerp(const VECTOR3& start, const VECTOR3& end, float t);
+	void SetupModelMaterial(int modelHandle);
 protected:
 	VECTOR3 pos_;
 	float angleY_;
@@ -30,6 +31,7 @@ protected:
 	int attachAnimIndex_;   // アタッチ番号
 	float animTime_;        // 現在の再生時間
 	float animTotalTime_;   // 総再生時間
+	int lightHandle_ = -1;
 };
 
 

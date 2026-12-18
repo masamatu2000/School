@@ -1,6 +1,10 @@
 #include "Character.h"
 #include "DataHolder.h"
-
+#include<assert.h>
+namespace {
+	const float LIGHT_HEIGHT = 100.0f;
+	const float LIGHT_RANGE = 100.0f;
+}
 Character::Character()
 {
 	hModel_= -1;
@@ -14,6 +18,7 @@ Character::Character()
 	attachAnimIndex_ = -1;   // アタッチ番号
 	animTime_ = 0;        // 現在の再生時間
 	animTotalTime_ = 0;   // 総再生時間
+	
 }
 
 Character::Character(int x, int y) : Character()
@@ -82,4 +87,22 @@ VECTOR3 Character::Lerp(const VECTOR3& start, const VECTOR3& end, float t)
 		Lerp(start.y, end.y, t),
 		Lerp(start.z, end.z, t)
 	};
+}
+
+void Character::SetupModelMaterial(int modelHandle)
+{
+	int materialNum = MV1GetMaterialNum(modelHandle);
+
+	for (int i = 0; i < materialNum; ++i)
+	{
+		// 元の拡散光色を取得
+		COLOR_F diffuse = MV1GetMaterialDifColor(modelHandle, i);
+
+		// 環境光でも元の材質の色を反映させる
+		MV1SetMaterialAmbColor(modelHandle, i, diffuse);
+
+		// 鏡面反射光を抑える
+		MV1SetMaterialSpcColor(
+			modelHandle, i, GetColorF(0.1f, 0.1f, 0.1f, 1.0f));
+	}
 }
