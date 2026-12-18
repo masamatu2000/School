@@ -2,9 +2,7 @@
 #include"Player.h"
 #include"Stage.h"
 #include"Camera.h"
-#include"EnemyState.h"
-#include"EnemyPatrolState.h"
-#include"EnemyAttentionState.h"
+
 namespace {
 	const float WAIT_TIMER = 180.0f;
 	const VECTOR3 TARGET_POINT = VECTOR3{ 100.0f,0.0f,50.0f };
@@ -42,10 +40,12 @@ Enemy::Enemy(const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair)
 	angleY_ = 0.0f;
 	currentPointIndex_ = 0;
 	waitTimer_ = 0;
-
+	
 	hModel_ = MV1LoadModel("Assets/Model/Teacher.mv1");
 	// Enemy のコンストラクタ内。MV1LoadModel の成功確認の直後
 	ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
+	currentState_ = &patrol_;
+	currentState_->Enter(*this);
 }
 
 Enemy::~Enemy()
@@ -197,9 +197,9 @@ void Enemy::ChangeState(EnemyBehaviour nextBe)
 		next = &angry_;
 		break;
 
-	case EnemyBehaviour::Return:
+	/*case EnemyBehaviour::Return:
 		next = &return_;
-		break;
+		break;*/
 
 	default:
 		return;
@@ -469,6 +469,13 @@ void Enemy::RotateTo(const VECTOR3& targetPos)
 		VGet(0.0f, 0.0f, 1.0f),
 		MGetRotY(angleY_ * DegToRad)
 	);
+}
+
+bool Enemy::ConsumePenalty()
+{
+	bool result = penaltyRequested_;
+	penaltyRequested_ = false;
+	return result;
 }
 
 

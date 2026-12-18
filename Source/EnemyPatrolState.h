@@ -3,12 +3,6 @@
 #include"../Library/myDxLib.h"
 #include<vector>
 class Enemy;
-enum class PatrolState
-{
-    Moving,     // 巡回地点へ移動
-    Waiting     // 巡回地点で待機
-};
-
 class EnemyPatrolState :
     public EnemyState
 {
@@ -21,7 +15,13 @@ public:
     void PatrolMove(Enemy& enemy);
     void PatrolIdle(Enemy& enemy);
 private:
-    PatrolState ps_;
+    enum class PatrolState
+    {
+        Moving,     // 巡回地点へ移動
+        Waiting     // 巡回地点で待機
+    };
+    PatrolState  ps_ = PatrolState::Moving;
     int currentPointIndex_ = 0;
     std::vector<VECTOR3> patrolPoints_;// 巡回地点の座標
+    int timer = 0;
 };

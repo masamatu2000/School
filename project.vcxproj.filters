@@ -96,6 +96,7 @@
       <Filter>PlayScene</Filter>
     </ClCompile>
     <ClCompile Include="Source\EnemyAttentionState.cpp" />
+    <ClCompile Include="Source\EnemyAngryState.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Screen.h" />
@@ -215,6 +216,9 @@
       <Filter>PlayScene</Filter>
     </ClInclude>
     <ClInclude Include="Source\EnemyAttentionState.h">
+      <Filter>PlayScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\EnemyAngryState.h">
       <Filter>PlayScene</Filter>
     </ClInclude>
   </ItemGroup>

@@ -1,7 +1,7 @@
 #include "EnemyAttentionState.h"
 #include"Enemy.h"
 constexpr float FPS = 60.0f;
-constexpr float ANGRY_TIME = 3.0f;
+constexpr float ANGRY_TIME = 1.5f;
 
 constexpr float ANGRY_GAUGE_INCREASE = 1.0f / (FPS * ANGRY_TIME);
 EnemyAttentionState::EnemyAttentionState()

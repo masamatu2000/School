@@ -20,8 +20,6 @@ PlayScene::PlayScene()
 	ps_ = PlayState::READY;
 	timer_ = 0;
 	invalidtimer_ = 0;
-	IsPlayerWatched_ = false;
-	IsPlayerGetAngry_ = false;
 	RedEffectImage_ = LoadGraph("Assets/Model/Red.png");
 	AttentionImage_ = LoadGraph("Assets/Model/Attention.png");
 	RedEffectCounter_ = 0;
@@ -69,32 +67,23 @@ void PlayScene::Update()
 		break;
 	case PlayState::PLAY:
 	{
-		if (stage_ != nullptr)
-		{
-			
-
-		}
-		else {
-			stage_ = FindGameObject<Stage>();
-		}
-		IsPlayerWatched_ = false;
+	
 		std::list enemies = FindGameObjects<Enemy>();
+		bool isAngry = false;
 		for (auto& em : enemies)
 		{
-			if (em->DidFindPlayerRunning() && invalidtimer_ > PENALTY_INVALID)
+			if (em->ConsumePenalty())
 			{
-				IsPlayerGetAngry_ = true;
-				timer_ += PENALTY_TIME;
-				invalidtimer_ = 0;
-			}
-			else if (em->GetState() == EnemyState::Attention)
-			{
-				IsPlayerWatched_ = true;
+				isAngry = true;
 			}
 		}
-		timer_++;
-		invalidtimer_++;
-
+		if (isAngry)
+		{
+			timer_ += PENALTY_TIME;
+		}
+		else {
+			timer_++;
+		}
 		if (player_->DidArrivalGoal() || timer_ >= PLAY_TIMER)
 		{
 			player_->SetActive(false);
@@ -144,35 +133,23 @@ void PlayScene::Draw()
 		DrawFormatString(400, 0, GetColor(255, 255, 0), "残り時間%d:%d", remainingSeconds / 60, remainingSeconds % 60);
 		std::list enemies = FindGameObjects<Enemy>();
 		float maxGauge = 0.0f;
-		bool IsAngry = false;
+		bool IsPlayerWatched = false;
 		for (const auto& em : enemies)
 		{
-			float tmp = em->GetAngryGauge();
-			if (maxGauge < tmp)
-			{
-				maxGauge = tmp;
-			}
-			if (em->DidFindPlayerRunning())
-			{
-				IsAngry = true;
-			}
+			maxGauge=(std::max)(em->GetAngryGauge(),maxGauge);
 		}
-
-		if (IsPlayerWatched_)
+		for (const auto& em : enemies)
 		{
-			DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, AttentionImage_, true);
+			IsPlayerWatched = em->FindPlayerRunning()&&em->CanSeePlayer();
+			if (IsPlayerWatched) break;
 		}
-		if (IsAngry) {
+		if (IsPlayerWatched)
+		{
+			//DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, AttentionImage_, true);
 			SetDrawBlendMode(DX_BLENDMODE_ALPHA, static_cast<int>(255 * maxGauge));
 			DrawExtendGraph(0, 0, Screen::WIDTH, Screen::HEIGHT, RedEffectImage_, true);
 			SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
 		}
-		/*RedEffectCounter_++;
-		if (RedEffectCounter_ >= DRAW_RED_EFFECT_TIMER)
-		{
-			RedEffectCounter_ = 0;
-			IsPlayerGetAngry_ = false;
-		}*/
 		if (player_)
 		{
 			player_->DrawSpeedLines();

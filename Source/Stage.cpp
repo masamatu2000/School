@@ -68,15 +68,21 @@ Stage::Stage()
             maxRows = rows;
         }
     }
+   
     for (int i = 0; i < static_cast<int>(floors_.size()); ++i)
     {
         CollectFloorPoints(floors_[i]);
-        SpawnFloorObjects(floors_[i], i);
     }
     CollectAllStairs();
     SelectRandomGoal();
     guide_ = new Guide(*this, floors_, currentGoalFloorIndex_);
     collision_ = new StageCollision(*this, floors_);
+    for (int i = 0; i < static_cast<int>(floors_.size()); ++i)
+    {
+        SpawnFloorObjects(floors_[i], i);
+    }
+ 
+    
     floortile_ = LoadGraph("Assets/Model/floortile.png");
 }
 
@@ -784,9 +790,9 @@ void Stage::PosToMap(const VECTOR3& pos, int& x, int& z, const int& floorIndex)c
 // ------------------------------------------------------------
 std::vector<VECTOR3> Stage::Navigation(const VECTOR3& pos, const int& floorIndex, const bool& CanUseStair, const bool& PlayerGuide)
 {
-    VECTOR3 PatorolPos = guide_->GetPatorolPoint(pos, floorIndex);
-    std::vector<VECTOR3>ReturnRoute = guide_->Navigation(PatorolPos, pos, floorIndex, CanUseStair, PlayerGuide);
-    return ReturnRoute;
+        VECTOR3 PatorolPos = guide_->GetPatorolPoint(pos, floorIndex);
+        std::vector<VECTOR3>ReturnRoute = guide_->Navigation(PatorolPos, pos, floorIndex, CanUseStair, PlayerGuide);
+        return ReturnRoute;
 }
 // ------------------------------------------------------------
 // ゴール判定・案内更新

@@ -130,6 +130,7 @@ private:
     
     bool isInitialized_ = false;
     Guide* guide_;
+    
 	StageCollision* collision_;
     float StartX;
     float maxRows;

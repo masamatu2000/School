@@ -1,10 +1,13 @@
 #pragma once
 #include"Character.h"
-
+#include"EnemyPatrolState.h"
+#include"EnemyAttentionState.h"
+#include"EnemyAngryState.h"
 #include<vector>
 class EnemyState;
 class EnemyPatrolState;
 class EnemyAttentionState;
+class EnemyAngryState;
 enum class EnemyAnimation
 {
 	Idle = 2,
@@ -36,7 +39,7 @@ public:
 	bool FindPlayerRunning();
 	bool CanSeePlayer();
 	//EnemyState GetState() { return state_; }
-	//float GetAngryGauge() {return Discoveredamount_;}
+	float GetAngryGauge() {return attention_.GetDiscoveredAmount();}
 	void ChangeState(EnemyBehaviour nextBe);
 	int GetCurrentPointIndex() { return currentPointIndex_; }
 	void SetCurrentPointIndex(int index) { currentPointIndex_ = index; }
@@ -44,6 +47,8 @@ public:
 	std::vector<VECTOR3>GetPatrolPoints();
 	VECTOR3 GetPlayerPosition() const;
 	void RotateTo(const VECTOR3& targetPos);
+	bool ConsumePenalty();
+	void RequestPenalty() { penaltyRequested_ = true; };
 private:
 	void UpdatePatrol();                 // 巡回処理
 	void UpdateAttention();              // プレイヤーへの注目処理
@@ -54,6 +59,7 @@ private:
 	float targetAngleY_;//目標の回転角度
 	EnemyPatrolState patrol_;
 	EnemyAttentionState attention_;
+	EnemyAngryState angry_;
 	EnemyState* currentState_;
 	EnemyBehaviour behaviour_;
 	//PatrolState patrolState_;
@@ -64,6 +70,6 @@ private:
 	Stage* stage_ = nullptr;
 	bool CanUseStair_;
 	VECTOR3 forward;
-
+	bool penaltyRequested_ = false;
 	Camera* camera_ =nullptr;
 };

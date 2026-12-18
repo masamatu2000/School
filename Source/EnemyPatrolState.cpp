@@ -1,25 +1,28 @@
 #include "EnemyPatrolState.h"
 #include"Enemy.h"
-
+namespace 
+{
+    const int WAIT_TIMER=180.0f;
+}
 EnemyPatrolState::EnemyPatrolState()
 {
-    ps_ = PatrolState::Moving;
+  
 }
 
 void EnemyPatrolState::Enter(Enemy& enemy)
 {
+   
     enemy.ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
-    patrolPoints_=enemy.GetPatrolPoints();
+    if (patrolPoints_.empty())
+    {
+        patrolPoints_ = enemy.GetPatrolPoints();
+        currentPointIndex_ = 0;
+    }
 }
 
 void EnemyPatrolState::Update(Enemy& enemy)
 {
     if (enemy.CanSeePlayer())
-    {
-        enemy.ChangeState(EnemyBehaviour::Attention);
-        return;
-    }
-    if (enemy.DidFindPlayerRunning())
     {
         enemy.ChangeState(EnemyBehaviour::Attention);
         return;
@@ -43,7 +46,9 @@ void EnemyPatrolState::Exit(Enemy& enemy)
 
 void EnemyPatrolState::PatrolMove(Enemy& enemy)
 {
-    if (enemy.MoveTo(patrolPoints_[currentPointIndex_]))
+    bool isIndexInRange = currentPointIndex_ >= 0 && currentPointIndex_ < patrolPoints_.size();
+    enemy.ChangeAnimation(static_cast<int>(EnemyAnimation::Walk));
+    if (isIndexInRange &&enemy.MoveTo(patrolPoints_[currentPointIndex_]))
     {
         currentPointIndex_++;
         if (currentPointIndex_ >= patrolPoints_.size()) ps_ = PatrolState::Waiting;
@@ -52,7 +57,14 @@ void EnemyPatrolState::PatrolMove(Enemy& enemy)
 
 void EnemyPatrolState::PatrolIdle(Enemy& enemy)
 {
-    currentPointIndex_ = 0;
-    std::reverse(patrolPoints_.begin(), patrolPoints_.end());
+    enemy.ChangeAnimation(static_cast<int>(EnemyAnimation::Idle));
+    timer++;
+    if (timer >= WAIT_TIMER)
+    {
+        currentPointIndex_ = 0;
+        std::reverse(patrolPoints_.begin(), patrolPoints_.end());
+        ps_= PatrolState::Moving;
+        timer= 0;
+    }
 }
 

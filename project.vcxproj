@@ -159,6 +159,7 @@
     <ClInclude Include="Source\csvReader.h" />
     <ClInclude Include="Source\DataHolder.h" />
     <ClInclude Include="Source\Enemy.h" />
+    <ClInclude Include="Source\EnemyAngryState.h" />
     <ClInclude Include="Source\EnemyAttentionState.h" />
     <ClInclude Include="Source\EnemyPatrolState.h" />
     <ClInclude Include="Source\EnemyState.h" />
@@ -198,6 +199,7 @@
     <ClCompile Include="Source\csvReader.cpp" />
     <ClCompile Include="Source\DataHolder.cpp" />
     <ClCompile Include="Source\Enemy.cpp" />
+    <ClCompile Include="Source\EnemyAngryState.cpp" />
     <ClCompile Include="Source\EnemyAttentionState.cpp" />
     <ClCompile Include="Source\EnemyPatrolState.cpp" />
     <ClCompile Include="Source\Fade.cpp" />
