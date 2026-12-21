@@ -267,12 +267,12 @@ void StageRender::DrawStairs()
 void StageRender::DrawStairLanding()
 {
     const float halfSize = BOX_SIZE * 0.5f;
-    const auto& stairLanding = stage_.GetLandingPositions();
-    for (const auto& pos : stairLanding)
+    const auto& stairLanding = stage_.GetLandings();
+    for (const auto& landing : stairLanding)
     {
-        VECTOR3 minPos = VGet(pos.x - halfSize, pos.y - BOX_HEIGHT, pos.z - halfSize);
+        VECTOR3 minPos = VGet(landing.pos.x - halfSize, landing.pos.y - BOX_HEIGHT, landing.pos.z - halfSize);
 
-        VECTOR3 maxPos = VGet(pos.x + halfSize, pos.y, pos.z + halfSize);
+        VECTOR3 maxPos = VGet(landing.pos.x + halfSize, landing.pos.y, landing.pos.z + halfSize);
 
         DrawCube3D(minPos, maxPos,
             GetColor(180, 180, 190),

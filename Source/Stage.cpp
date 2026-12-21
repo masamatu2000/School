@@ -24,6 +24,7 @@ Stage::Stage()
 {
     currentGoalFloorIndex_ = -1;
     stairs.clear();
+    landings_.clear();
     StageLoader SL;
     SL.LoadFloors(floors_);
     
@@ -49,6 +50,7 @@ Stage::~Stage()
 {
     currentGoalFloorIndex_ = -1;
     stairs.clear();
+    landings_.clear();
 	delete guide_;
 	delete collision_;
     delete render_;
@@ -310,7 +312,7 @@ void Stage::CollectStairAt(const FloorData& floor, const MapCell& start, float s
         return;
     }
     const auto landingCells = CollectLandingCells(floor, landing);
-    RegisterLandings(floor, landingCells, stairHeight);
+    RegisterLandings(floor, landingCells, stairHeight,lowFloorIndex);
     RegisterUpperStair(floor, landingCells, stairHeight, lowFloorIndex, upFloorIndex);
 }
 
@@ -356,13 +358,16 @@ void Stage::AddLandingNeighbors(const FloorData& floor, const MapCell& current,
 }
 
 void Stage::RegisterLandings(const FloorData& floor, const std::vector<MapCell>& cells,
-    float stairHeight)
+    float stairHeight, int lowIndex)
 {
     for (const auto& cell : cells)
     {
+        LandingData ld = {};
         VECTOR3 position = GetCellCenter(cell.x, cell.z, floor);
         position.y = floor.height + stairHeight;
-        stairLandingPositions_.push_back(position);
+        ld.pos = position;
+        ld.Index = lowIndex;
+        landings_.push_back(ld);
     }
 }
 

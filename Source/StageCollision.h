@@ -1,6 +1,11 @@
 #pragma once
 #include"../Library/myDxLib.h"
 #include"StageData.h"
+struct GroundInfo 
+{
+    float height=0.0f;
+    int stairIndex=-1;
+};
 class Stage;
 class StageCollision
 {
@@ -18,12 +23,13 @@ public:
         int& floorIndex
     );
     bool TryGetStairHeight(const VECTOR3& pos, const StairData& stair, float& height);
-    bool TryGetLandingHeight(const VECTOR3& pos, float& height);
+    bool TryGetLandingHeight(const VECTOR3& pos, float& height, int currentIndex);
     StageCollision* GetThisPointer() { return this; }
     bool IsCameraBlocked(VECTOR3& pos,const float& radius, int floorIndex);
     VECTOR3 Push(const VECTOR3& pos, const float& radius, const int& floorIndex);
 private:
+   GroundInfo GetGroundHeight(const VECTOR3& pos, int floorIndex);
     const Stage& stage_;
     const std::vector<FloorData>& floors_;
-    bool onStair_;
+    GroundInfo GInfo_;
 };

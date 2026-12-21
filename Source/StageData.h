@@ -22,6 +22,13 @@ struct StairData
     bool reachesUpper = false; // true: 踊り場から上階へつながる後半の階段。
 	StairType type = StairType::None;
 };
+struct LandingData
+{
+    // 踊り場の座標
+    VECTOR3 pos;
+    // 所属する階のIndex
+    int Index;
+};
 // 内部処理で使うマップの添字。
 struct MapCell
 {

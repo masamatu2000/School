@@ -76,9 +76,10 @@ public:
     // フロア・階段
     const std::vector<FloorData>& GetFloors()const{ return floors_; }
     const std::vector<StairData>&GetStairs()const { return stairs; }
-    const std::vector<VECTOR3>& GetLandingPositions() const{ return stairLandingPositions_; }
+    //const std::vector<VECTOR3>& GetLandingPositions() const{ return stairLandingPositions_; }
     int GetMapNumber(const int& x, const int& z, const int& currentfloor) { return floors_[currentfloor].map[z][x]; }
     const std::vector<VECTOR3> &GetGuideRoute()const { return guideRoute_; }
+    const std::vector<LandingData>& GetLandings()const {return  landings_;}
 private:
     // 初期化・読み込み
     void CollectFloorPoints(FloorData& floor);
@@ -99,7 +100,7 @@ private:
     void AddLandingNeighbors(const FloorData& floor, const MapCell& current,
         std::vector<std::vector<bool>>& visited, std::vector<MapCell>& cells);
     void RegisterLandings(const FloorData& floor, const std::vector<MapCell>& cells,
-        float stairHeight);
+        float stairHeight,int lowIndex);
     void RegisterUpperStair(const FloorData& floor, const std::vector<MapCell>& cells,
         float stairHeight, int lowFloorIndex, int upFloorIndex, const bool& Direct=false);
     // A*探索中の作業データ
@@ -114,7 +115,7 @@ private:
 
     std::vector<StairData> stairs;
     std::vector<VECTOR3> stairLandingPositions_;
-    
+    std::vector<LandingData> landings_;
     bool isInitialized_ = false;
     Guide* guide_;
     
