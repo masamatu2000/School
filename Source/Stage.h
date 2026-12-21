@@ -32,6 +32,7 @@ struct SearchNode
 
 class Guide;
 class StageCollision;
+class StageRender;
 class Stage : public Character
 {
 public:
@@ -73,10 +74,11 @@ public:
         int tile,
         const std::vector<MapCell>& directions) const;
     // フロア・階段
-    std::vector<FloorData> GetFloors()const{ return floors_; }
+   const std::vector<FloorData>& GetFloors()const{ return floors_; }
     std::vector<StairData>GetStairs()const { return stairs; }
     std::vector<VECTOR3>GetRandingPos() const{ return stairLandingPositions_; }
     int GetMapNumber(const int& x, const int& z, const int& currentfloor) { return floors_[currentfloor].map[z][x]; }
+    const std::vector<VECTOR3> GerGuide()const { return guideRoute_; }
 private:
     // 初期化・読み込み
     void LoadFloors();
@@ -88,15 +90,6 @@ private:
     void CollectAllStairs();
     void SelectRandomGoal();
 
-    // フロア・目的地・案内・階段の描画
-    void DrawFloor(const FloorData& floor, int& floorIndex);
-    void DrawCell(const FloorData& floor, int x, int z,int& floorIndex);
-    void DrawCellBlock(const FloorData& floor, int x, int z, const int& Cell,int& floorIndex);
-    void DrawGoalMarker(VECTOR3 center);
-    void DrawGuide();
-    void DrawStairs();
-    void DrawStairLanding();
-    void DrawFloorTile(const VECTOR3& center, float floorY);
     // 階段データの収集（開始マス → 踊り場 → 上段）
     void CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor,
         const int& lowFloorIndex, const int& upFloorIndex);
@@ -132,6 +125,8 @@ private:
     Guide* guide_;
     
 	StageCollision* collision_;
+
+    StageRender* render_;
     float StartX;
     float maxRows;
 

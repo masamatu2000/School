@@ -175,6 +175,7 @@
     <ClInclude Include="Source\Stage.h" />
     <ClInclude Include="Source\StageCollision.h" />
     <ClInclude Include="Source\StageData.h" />
+    <ClInclude Include="Source\StageRender.h" />
     <ClInclude Include="Source\StageSelectScene.h" />
     <ClInclude Include="Source\TitleScene.h" />
   </ItemGroup>
@@ -211,6 +212,7 @@
     <ClCompile Include="Source\SceneFactory.cpp" />
     <ClCompile Include="Source\Stage.cpp" />
     <ClCompile Include="Source\StageCollision.cpp" />
+    <ClCompile Include="Source\StageRender.cpp" />
     <ClCompile Include="Source\StageSelectScene.cpp" />
     <ClCompile Include="Source\TitleScene.cpp" />
   </ItemGroup>
