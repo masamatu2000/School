@@ -1,6 +1,7 @@
 #include"StageRender.h"
-#include"Stage.h"
 #include <cmath>
+
+using namespace STAGE_DATA;
 StageRender::StageRender(const Stage& stage):stage_(stage)
 {
     classroomModel_ = MV1LoadModel("Assets/Model/ClassRoom.mv1");
@@ -18,6 +19,18 @@ StageRender::StageRender(const Stage& stage):stage_(stage)
         );
     }
     floortile_ = LoadGraph("Assets/Model/floortile.png");
+}
+
+StageRender::~StageRender()
+{
+    if (classroomModel_ !=-1)
+    {
+        MV1DeleteModel(classroomModel_);
+    }
+    if (floortile_ != -1)
+    {
+        DeleteGraph(floortile_);
+    }
 }
 
 void StageRender::Render()
@@ -44,7 +57,7 @@ void StageRender::Render()
     DrawGuide();
 }
 
-void StageRender::DrawFloor(const FloorData& floor, int& floorIndex)
+void StageRender::DrawFloor(const FloorData& floor, int floorIndex)
 {
     for (int z = 0; z < static_cast<int>(floor.map.size()); ++z)
     {
@@ -55,7 +68,7 @@ void StageRender::DrawFloor(const FloorData& floor, int& floorIndex)
     }
 }
 
-void StageRender::DrawCell(const FloorData& floor, int x, int z, int& floorIndex)
+void StageRender::DrawCell(const FloorData& floor, int x, int z, int floorIndex)
 {
     const int tile = floor.map[z][x];
     switch (tile)
@@ -79,7 +92,7 @@ void StageRender::DrawCell(const FloorData& floor, int x, int z, int& floorIndex
     }
 }
 
-void StageRender::DrawCellBlock(const FloorData& floor, int x, int z, const int& Cell, int& floorIndex)
+void StageRender::DrawCellBlock(const FloorData& floor, int x, int z, const int& Cell, int floorIndex)
 {
     constexpr float CEILING_THICKNESS = 140.0f;
     constexpr float MODEL_ORIGIN_HEIGHT = 90.0f;
@@ -190,7 +203,7 @@ void StageRender::DrawGoalMarker(VECTOR3 center)
 void StageRender::DrawGuide()
 {
     const float halfSize = BOX_SIZE * 0.2f;
-    const auto& guideRoute = stage_.GerGuide();
+    const auto& guideRoute = stage_.GetGuideRoute();
     for (const auto& point : guideRoute)
     {
         // 案内表示を床上面より少し上に配置する
@@ -254,7 +267,7 @@ void StageRender::DrawStairs()
 void StageRender::DrawStairLanding()
 {
     const float halfSize = BOX_SIZE * 0.5f;
-    const auto& stairLanding = stage_.GetRandingPos();
+    const auto& stairLanding = stage_.GetLandingPositions();
     for (const auto& pos : stairLanding)
     {
         VECTOR3 minPos = VGet(pos.x - halfSize, pos.y - BOX_HEIGHT, pos.z - halfSize);

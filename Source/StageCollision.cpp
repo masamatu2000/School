@@ -320,7 +320,7 @@ bool StageCollision::TryGetStairHeight(const VECTOR3& pos, const StairData& stai
 bool StageCollision::TryGetLandingHeight(const VECTOR3& pos, float& height)
 { 
     const float halfSize = BOX_SIZE * 0.5f;
-    for (const auto& landing : stage_.GetRandingPos())
+    for (const auto& landing : stage_.GetLandingPositions())
     {
         if (!(std::fabs(pos.x - landing.x) <= halfSize && std::fabs(pos.z - landing.z) <= halfSize))
         {

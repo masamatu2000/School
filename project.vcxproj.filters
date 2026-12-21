@@ -97,6 +97,8 @@
     </ClCompile>
     <ClCompile Include="Source\EnemyAttentionState.cpp" />
     <ClCompile Include="Source\EnemyAngryState.cpp" />
+    <ClCompile Include="Source\StageRender.cpp" />
+    <ClCompile Include="Source\StageLoader.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Screen.h" />
@@ -219,6 +221,10 @@
       <Filter>PlayScene</Filter>
     </ClInclude>
     <ClInclude Include="Source\EnemyAngryState.h">
+      <Filter>PlayScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\StageRender.h" />
+    <ClInclude Include="Source\StageLoader.h">
       <Filter>PlayScene</Filter>
     </ClInclude>
   </ItemGroup>

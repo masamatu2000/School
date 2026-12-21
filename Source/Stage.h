@@ -33,7 +33,7 @@ struct SearchNode
 class Guide;
 class StageCollision;
 class StageRender;
-class Stage : public Character
+class Stage : public GameObject
 {
 public:
     // 生成・更新・描画
@@ -51,7 +51,7 @@ public:
   
     std::vector<VECTOR3>Navigation(const VECTOR3& pos,const int&floorIndex,const bool& CanUseStair,const bool&PlayerGuide=false);
     // ゴール判定・案内表示
-    std::vector<VECTOR3> GetGoalPoint() { return goalPoint_; }
+    //std::vector<VECTOR3> GetGoalPoint() { return goalPoint_; }
     bool IsGoal(const VECTOR3& pos, const int& floorIndex);
     void UpdateGuide(const VECTOR3& playerPos, const int& floorIndex);
 
@@ -74,22 +74,20 @@ public:
         int tile,
         const std::vector<MapCell>& directions) const;
     // フロア・階段
-   const std::vector<FloorData>& GetFloors()const{ return floors_; }
-    std::vector<StairData>GetStairs()const { return stairs; }
-    std::vector<VECTOR3>GetRandingPos() const{ return stairLandingPositions_; }
+    const std::vector<FloorData>& GetFloors()const{ return floors_; }
+    const std::vector<StairData>&GetStairs()const { return stairs; }
+    const std::vector<VECTOR3>& GetLandingPositions() const{ return stairLandingPositions_; }
     int GetMapNumber(const int& x, const int& z, const int& currentfloor) { return floors_[currentfloor].map[z][x]; }
-    const std::vector<VECTOR3> GerGuide()const { return guideRoute_; }
+    const std::vector<VECTOR3> &GetGuideRoute()const { return guideRoute_; }
 private:
     // 初期化・読み込み
-    void LoadFloors();
-    void ReadFloorMap(const std::string& path, FloorData& floor);
     void CollectFloorPoints(FloorData& floor);
     void CollectCellPoint(FloorData& floor, int x, int z);
     void SpawnFloorObjects(const FloorData& floor, int floorIndex);
     void SpawnCellObject(const FloorData& floor, int x, int z, int floorIndex);
     void CollectAllStairs();
     void SelectRandomGoal();
-
+    void CalculateMapBounds();
     // 階段データの収集（開始マス → 踊り場 → 上段）
     void CollectStairs(const FloorData& lowerFloor, const FloorData& upperFloor,
         const int& lowFloorIndex, const int& upFloorIndex);
@@ -116,10 +114,6 @@ private:
 
     std::vector<StairData> stairs;
     std::vector<VECTOR3> stairLandingPositions_;
-    // 既存コードとの互換性のため、元のメンバーも維持する。
-   // std::vector<std::vector<int>> mapData_;
-    std::vector<VECTOR3> PatorolPoint_;
-    std::vector<VECTOR3> goalPoint_;
     
     bool isInitialized_ = false;
     Guide* guide_;
@@ -130,6 +124,4 @@ private:
     float StartX;
     float maxRows;
 
-    int floortile_;
-	int classroomModel_;
 };

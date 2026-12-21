@@ -4,6 +4,7 @@
 #include "Enemy.h"
 #include"StageData.h"
 #include"StageRender.h"
+#include"StageLoader.h"
 #include <algorithm>
 #include <cmath>
 #include<math.h>
@@ -22,53 +23,12 @@ namespace {
 Stage::Stage()
 {
     currentGoalFloorIndex_ = -1;
-    PatorolPoint_.clear();
-    openList_.clear();
-    goalPoint_.clear();
     stairs.clear();
-    LoadFloors();
-    // Stageの初期化時に1回
-    classroomModel_ = MV1LoadModel("Assets/Model/ClassRoom.mv1");
-    MV1SetScale(classroomModel_, VGet(400.0f, 180.0f, 400.0f));
-    // マテリアルの数を取得
-    int materialNum = MV1GetMaterialNum(classroomModel_);
-
-    // 全マテリアルの環境光反射率を変更
-    for (int i = 0; i < materialNum; i++)
-    {
-        MV1SetMaterialAmbColor(
-            classroomModel_,
-            i,
-            GetColorF(1.0f, 1.0f, 1.0f, 1.0f)
-        );
-    }
-    // マップの幅を計算して、ステージの左下を原点にするためのオフセットを求める。
-    float maxColumns = 0.0f;
-    for (const auto& floorData : floors_)
-    {
-        if (floorData.map.empty())
-        {
-            continue;
-        }
-
-        float columns = static_cast<float>(floorData.map[0].size());
-        if (columns > maxColumns)
-        {
-            maxColumns = columns;
-        }
-    }
-    float mapWidth = maxColumns * BOX_SIZE;
-    StartX = -mapWidth / 2.0f;
-    // マップの高さを計算して、ステージの左下を原点にするためのオフセットを求める。
-    maxRows = 0.0f;
-    for (const auto& floorData : floors_)
-    {
-        float rows = static_cast<float>(floorData.map.size());
-        if (rows > maxRows)
-        {
-            maxRows = rows;
-        }
-    }
+    StageLoader SL;
+    SL.LoadFloors(floors_);
+    
+    CalculateMapBounds();
+   
    
     for (int i = 0; i < static_cast<int>(floors_.size()); ++i)
     {
@@ -83,52 +43,22 @@ Stage::Stage()
     {
         SpawnFloorObjects(floors_[i], i);
     }
- 
-    
-    floortile_ = LoadGraph("Assets/Model/floortile.png");
 }
 
 Stage::~Stage()
 {
     currentGoalFloorIndex_ = -1;
-    PatorolPoint_.clear();
-    openList_.clear();
-    goalPoint_.clear();
     stairs.clear();
 	delete guide_;
 	delete collision_;
+    delete render_;
 }
 
 void Stage::Update()
 {
 }
 
-void Stage::LoadFloors()
-{
-    CsvReader settings(STAGE_DIRECTORY + "MapFloors.csv");
-    // 先頭行は見出しなので、1行目から読み込む。
-    for (int row = 1; row < settings.GetLines(); ++row)
-    {
-        FloorData floor;
-        floor.height = settings.GetFloat(row, 1);
-        ReadFloorMap(STAGE_DIRECTORY + settings.GetString(row, 0), floor);
-        floors_.push_back(floor);
-    }
-}
 
-void Stage::ReadFloorMap(const std::string& path, FloorData& floor)
-{
-    CsvReader csv(path);
-    for (int z = 0; z < csv.GetLines(); ++z)
-    {
-        std::vector<int> row;
-        for (int x = 0; x < csv.GetColumns(z); ++x)
-        {
-            row.push_back(csv.GetInt(z, x));
-        }
-        floor.map.push_back(row);
-    }
-}
 
 void Stage::CollectFloorPoints(FloorData& floor)
 {
@@ -211,6 +141,25 @@ void Stage::SelectRandomGoal()
     const int goalIndex = GetRand(static_cast<int>(goals.size()) - 1);
     currentGoal_ = goals[goalIndex];
 
+}
+
+void Stage::CalculateMapBounds()
+{
+    // マップの高さを計算して、ステージの左下を原点にするためのオフセットを求める。
+    maxRows = 0.0f;
+    float maxColumns = 0.0f;
+    for (const auto& floorData : floors_)
+    {
+        if (floorData.map.empty())
+        {
+            continue;
+        }
+
+        maxColumns = (std::max)(static_cast<float>(floorData.map[0].size()),maxColumns);
+        maxRows = (std::max)(static_cast<float>(floorData.map.size()),maxRows);
+    }
+    const float mapWidth = maxColumns * BOX_SIZE;
+    StartX = -mapWidth / 2.0f;
 }
 
 // ------------------------------------------------------------
